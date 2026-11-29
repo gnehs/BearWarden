@@ -10,9 +10,11 @@ export const detailValueClassName = 'min-w-0 truncate text-sm font-medium'
 /**
  * The value of a row that copies on click. Its hit area stretches over the whole row, so
  * clicking anywhere outside the action buttons copies; the row draws the hover and focus.
+ * `:active` must keep `scale: none`: any other value, even 100%, makes the button the
+ * containing block of that overlay, which shrinks mid-press and swallows the click.
  */
 export const detailValueButtonClassName =
-  "h-auto min-w-0 flex-1 justify-start overflow-hidden px-0 py-0.5 text-sm hover:bg-transparent focus-visible:ring-0 active:not-aria-[haspopup]:scale-100 after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+  "h-auto min-w-0 flex-1 justify-start overflow-hidden px-0 py-0.5 text-sm hover:bg-transparent focus-visible:ring-0 active:not-aria-[haspopup]:scale-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
 
 interface DetailGroupProps extends Omit<ComponentProps<'section'>, 'children'> {
   /** Small caption above the card; omit for the primary card. */
