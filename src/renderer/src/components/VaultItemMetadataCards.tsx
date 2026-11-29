@@ -16,7 +16,8 @@ import {
   DetailTimestamps,
   DetailWrappedText,
   detailActionClassName,
-  detailValueClassName
+  detailValueClassName,
+  detailWrappingValueClassName
 } from './VaultDetailLayout'
 import { cn } from '@renderer/lib/utils'
 
@@ -110,7 +111,7 @@ export function VaultItemSharedContextGroup({
         </strong>
       </DetailRow>
       <DetailRow label={<Trans>Collections</Trans>}>
-        <strong className="block text-sm font-medium break-words">
+        <strong className={detailWrappingValueClassName}>
           {collections.length > 0
             ? collections.map((collection) => collection.name).join(' · ')
             : t`Unavailable`}

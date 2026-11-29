@@ -16,7 +16,8 @@ import {
   DetailRowPair,
   detailActionClassName,
   detailValueButtonClassName,
-  detailValueClassName
+  detailValueClassName,
+  detailWrappingValueClassName
 } from './VaultDetailLayout'
 import { TooltipIconButton } from './VaultShell-primitives'
 import type { RevealedCustomFieldsState, RevealedSecretsState } from './VaultShell-model'
@@ -136,7 +137,7 @@ function VaultDetailFieldRow({
   const value = (
     <strong
       className={cn(
-        plainValue ? 'block text-sm font-medium break-words' : detailValueClassName,
+        plainValue ? detailWrappingValueClassName : detailValueClassName,
         valueClassName
       )}
     >

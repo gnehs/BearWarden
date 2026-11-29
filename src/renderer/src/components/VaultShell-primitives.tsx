@@ -325,7 +325,7 @@ export function DetailPlaceholder({
                 </span>
               }
             >
-              <Skeleton className={cn('my-1 h-3.5', width)} />
+              <Skeleton className={cn('my-1.25 h-3.5', width)} />
             </DetailRow>
           ))}
         </DetailGroup>

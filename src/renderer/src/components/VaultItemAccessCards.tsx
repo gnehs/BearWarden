@@ -271,7 +271,7 @@ export function VaultItemTotpRow({
           </strong>
         </Button>
       ) : (
-        <div className="flex h-7 min-w-0 items-center gap-2">
+        <div className="flex h-6 min-w-0 items-center gap-2">
           {generationError ? (
             <>
               <strong className="text-[17px] font-semibold">—</strong>

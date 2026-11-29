@@ -4,8 +4,14 @@ import { cn } from '../lib/utils'
 /** Quiet 28px ghost icon buttons used for the actions at the end of every detail row. */
 export const detailActionClassName = 'size-7 min-w-7'
 
-/** Value text of a stacked row; copy buttons and plain values share it. */
-export const detailValueClassName = 'min-w-0 truncate text-sm font-medium'
+/**
+ * Value text of a stacked row; copy buttons and plain values share it. Every single-line
+ * value is 24px tall, so revealing a secret in another font never moves the rows below.
+ */
+export const detailValueClassName = 'min-w-0 truncate text-sm leading-6 font-medium'
+
+/** A plain value that wraps; one line is as tall as `detailValueClassName`. */
+export const detailWrappingValueClassName = 'block py-0.5 text-sm leading-5 font-medium break-words'
 
 /**
  * The value of a row that copies on click. Its hit area stretches over the whole row, so
@@ -14,7 +20,7 @@ export const detailValueClassName = 'min-w-0 truncate text-sm font-medium'
  * containing block of that overlay, which shrinks mid-press and swallows the click.
  */
 export const detailValueButtonClassName =
-  "h-auto min-w-0 flex-1 justify-start overflow-hidden px-0 py-0.5 text-sm hover:bg-transparent focus-visible:ring-0 active:not-aria-[haspopup]:scale-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+  "h-6 min-w-0 flex-1 justify-start overflow-hidden px-0 text-sm hover:bg-transparent focus-visible:ring-0 active:not-aria-[haspopup]:scale-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
 
 interface DetailGroupProps extends Omit<ComponentProps<'section'>, 'children'> {
   /** Small caption above the card; omit for the primary card. */
