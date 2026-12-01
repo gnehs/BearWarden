@@ -338,7 +338,7 @@ function VaultShellContent({
   })
   const attachments = useAttachmentOperations(authorization, detailCache, vaultData)
   const cancelAndClearAttachment = attachments.cancelAndClear
-  const secrets = useSelectedItemSecrets(authorization, itemAccess, vaultData)
+  const secrets = useSelectedItemSecrets(authorization, itemAccess)
   const resetReveals = secrets.resetReveals
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [syncDialogOpen, setSyncDialogOpen] = useState(false)

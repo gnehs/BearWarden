@@ -2296,7 +2296,7 @@ export function registerVaultIpc(options: VaultIpcOptions): () => void {
       authorize([request.id])
       return operation()
     })
-  const attachmentAuthorization =
+  const itemReadAuthorization =
     (event: IpcMainInvokeEvent, request: LoginIdRequest) =>
     (ids: readonly string[], state: { generation: number }): boolean =>
       authorizations.validateMany(
@@ -2719,7 +2719,7 @@ export function registerVaultIpc(options: VaultIpcOptions): () => void {
     return vault.downloadAttachment(
       request,
       attachmentProgress(event),
-      attachmentAuthorization(event, request)
+      itemReadAuthorization(event, request)
     )
   })
   ipc.handle(
@@ -2729,19 +2729,19 @@ export function registerVaultIpc(options: VaultIpcOptions): () => void {
       return vault.previewAttachment(
         request,
         attachmentProgress(event),
-        attachmentAuthorization(event, request)
+        itemReadAuthorization(event, request)
       )
     }
   )
   ipc.handle('attachment:card-cover-preview', parseId, (request, event) => {
-    return vault.getCardCoverPreview(request, attachmentAuthorization(event, request))
+    return vault.getCardCoverPreview(request, itemReadAuthorization(event, request))
   })
   ipc.handle('attachment:upload', parseAttachmentUpload, (request, event) => {
     return afterMutation(
       vault.uploadAttachment(
         request,
         attachmentProgress(event),
-        attachmentAuthorization(event, request)
+        itemReadAuthorization(event, request)
       )
     )
   })
@@ -2750,7 +2750,7 @@ export function registerVaultIpc(options: VaultIpcOptions): () => void {
       vault.uploadCardCoverAttachment(
         request,
         attachmentProgress(event),
-        attachmentAuthorization(event, request)
+        itemReadAuthorization(event, request)
       )
     )
   })
@@ -2759,7 +2759,7 @@ export function registerVaultIpc(options: VaultIpcOptions): () => void {
       vault.uploadCardCoverFileAttachment(
         request,
         attachmentProgress(event),
-        attachmentAuthorization(event, request)
+        itemReadAuthorization(event, request)
       )
     )
   })
@@ -2771,7 +2771,7 @@ export function registerVaultIpc(options: VaultIpcOptions): () => void {
         vault.deleteAttachment(
           request,
           attachmentProgress(event),
-          attachmentAuthorization(event, request)
+          itemReadAuthorization(event, request)
         )
       )
     }
@@ -2784,7 +2784,7 @@ export function registerVaultIpc(options: VaultIpcOptions): () => void {
         vault.fixLegacyAttachment(
           request,
           attachmentProgress(event),
-          attachmentAuthorization(event, request)
+          itemReadAuthorization(event, request)
         )
       )
     }
@@ -2885,19 +2885,19 @@ export function registerVaultIpc(options: VaultIpcOptions): () => void {
     runAuthorized(event, request, () => vault.revealPassword(request))
   )
   ipc.handle('login:copy-username', parseId, (request, event) =>
-    runAuthorized(event, request, () => vault.copyUsername(request))
+    vault.copyUsername(request, itemReadAuthorization(event, request))
   )
   ipc.handle('login:copy-password', parseId, (request, event) =>
-    runAuthorized(event, request, () => vault.copyPassword(request))
+    vault.copyPassword(request, itemReadAuthorization(event, request))
   )
   ipc.handle('login:get-totp', parseId, (request, event) =>
     runAuthorized(event, request, () => vault.getTotp(request))
   )
   ipc.handle('login:copy-totp', parseId, (request, event) =>
-    runAuthorized(event, request, () => vault.copyTotp(request))
+    vault.copyTotp(request, itemReadAuthorization(event, request))
   )
   ipc.handle('login:open-uri', parseOpenUri, (request, event) => {
-    return runAuthorized(event, request, () => vault.openLoginUri(request))
+    return vault.openLoginUri(request, itemReadAuthorization(event, request))
   })
   ipc.handle('login:context-menu', parseContextMenu, async (request, event) => {
     const window = getMainWindow()
@@ -2944,26 +2944,22 @@ export function registerVaultIpc(options: VaultIpcOptions): () => void {
       ...(request.x === undefined ? {} : { position: { x: request.x, y: request.y! } }),
       callbacks: {
         openInNewWindow: async (_id, uriIndex) => {
-          await runAuthorized(event, request, () => vault.openLoginUri({ ...request, uriIndex }))
-          notifyChanged()
+          await vault.openLoginUri({ ...request, uriIndex }, itemReadAuthorization(event, request))
         },
         copyUsername: async () => {
-          await runAuthorized(event, request, () => vault.copyUsername(request))
-          notifyChanged()
+          await vault.copyUsername(request, itemReadAuthorization(event, request))
         },
         copyPassword: async () => {
-          await runAuthorized(event, request, () => vault.copyPassword(request))
-          notifyChanged()
+          await vault.copyPassword(request, itemReadAuthorization(event, request))
         },
         copyTotp: async () => {
-          await runAuthorized(event, request, () => vault.copyTotp(request))
-          notifyChanged()
+          await vault.copyTotp(request, itemReadAuthorization(event, request))
         },
         copyWebsite: async (_id, uriIndex) => {
-          await runAuthorized(event, request, () =>
-            vault.copyField({ ...request, field: 'uri', uriIndex })
+          await vault.copyField(
+            { ...request, field: 'uri', uriIndex },
+            itemReadAuthorization(event, request)
           )
-          notifyChanged()
         },
         moveToFolder: async (_id, folderId) => {
           await runAuthorized(event, request, () => vault.moveLogin({ ...request, folderId }))
@@ -3021,13 +3017,13 @@ export function registerVaultIpc(options: VaultIpcOptions): () => void {
     return runAuthorized(event, request, () => vault.revealEditorSecrets(request))
   })
   ipc.handle('item:copy-field', parseItemField, (request, event) => {
-    return runAuthorized(event, request, () => vault.copyField(request))
+    return vault.copyField(request, itemReadAuthorization(event, request))
   })
   ipc.handle('item:reveal-custom-field', parseCustomFieldRequest, (request, event) => {
     return runAuthorized(event, request, () => vault.revealCustomField(request))
   })
   ipc.handle('item:copy-custom-field', parseCustomFieldRequest, (request, event) => {
-    return runAuthorized(event, request, () => vault.copyCustomField(request))
+    return vault.copyCustomField(request, itemReadAuthorization(event, request))
   })
   ipc.handle('generator:generate', parseGeneratorRequest, (request) =>
     vault.generateCredential(request)

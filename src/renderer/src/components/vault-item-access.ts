@@ -43,11 +43,6 @@ export interface VaultItemAccess {
   getTotp: (item: LoginSummary) => Promise<TotpCodeView>
 }
 
-/** Personal items count copies and opens; shared items do not, so only they need a refresh. */
-export function tracksItemUsage(item: LoginSummary): boolean {
-  return !isSharedLoginSummary(item)
-}
-
 export function createVaultItemAccess({
   logins,
   sharedLogins,

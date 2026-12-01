@@ -17,7 +17,7 @@ import {
   detailFieldCopyFeedbackKey,
   matchesCustomFieldSource
 } from '../components/vault-detail-view-model'
-import { tracksItemUsage, type VaultItemAccess } from '../components/vault-item-access'
+import type { VaultItemAccess } from '../components/vault-item-access'
 import {
   emptyRevealedCustomFields,
   emptyRevealedSecrets,
@@ -28,7 +28,6 @@ import { useCopyFeedback } from './use-copy-feedback'
 import { useDescribeVaultError } from './use-describe-vault-error'
 import { announce, announceError } from '@renderer/lib/vault-notices'
 import type { VaultAuthorization } from '@renderer/stores/vault-authorization-store'
-import type { VaultDataSync } from '@renderer/stores/vault-data-sync'
 import {
   findVaultItem,
   useVaultSessionStore,
@@ -71,8 +70,7 @@ export interface SelectedItemSecrets {
  */
 export function useSelectedItemSecrets(
   authorization: VaultAuthorization,
-  itemAccess: VaultItemAccess,
-  vaultData: Pick<VaultDataSync, 'refreshItems'>
+  itemAccess: VaultItemAccess
 ): SelectedItemSecrets {
   const { t } = useLingui()
   const describeVaultError = useDescribeVaultError()
@@ -279,7 +277,6 @@ export function useSelectedItemSecrets(
     try {
       await itemAccess.copyField(selectedSummary, field, uriIndex)
       showCopied(detailFieldCopyFeedbackKey(selectedSummary.id, field, uriIndex))
-      if (tracksItemUsage(selectedSummary)) await vaultData.refreshItems()
     } catch (copyError) {
       announceError(describeVaultError(copyError))
     }
@@ -338,7 +335,6 @@ export function useSelectedItemSecrets(
         source: { index, name: field.name, type: field.type, linkedId: field.linkedId }
       })
       showCopied(customFieldCopyFeedbackKey(selectedLogin.id, index, field))
-      if (tracksItemUsage(selectedSummary)) await vaultData.refreshItems()
     } catch (copyError) {
       announceError(describeVaultError(copyError))
     }
@@ -350,7 +346,6 @@ export function useSelectedItemSecrets(
     try {
       await itemAccess.copyTotp(selectedSummary)
       showCopied(`totp:${selectedLogin.id}`)
-      if (tracksItemUsage(selectedSummary)) await vaultData.refreshItems()
     } catch (copyError) {
       announceError(describeVaultError(copyError))
     }
@@ -361,7 +356,6 @@ export function useSelectedItemSecrets(
     try {
       await itemAccess.openUri(selectedSummary, uriIndex)
       announce(t`Website opened.`)
-      if (tracksItemUsage(selectedSummary)) await vaultData.refreshItems()
     } catch (openError) {
       announceError(describeVaultError(openError))
     }

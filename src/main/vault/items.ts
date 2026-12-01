@@ -40,7 +40,7 @@ import {
   updateRequestUris,
   loginUriAt
 } from './login-uris'
-import type { StoredLogin, VaultPlatform } from './types'
+import type { ItemReadAuthorizationValidator, StoredLogin, VaultPlatform } from './types'
 import { findLogin, assertActiveLogin, resolveLoginBatch, normalizeFolderId } from './data-lookup'
 import {
   assertBitwardenPolicyDoesNotBlock,
@@ -69,6 +69,11 @@ import { passwordHistoryAfterEdit } from './password-history'
  * reveal and TOTP reads and the copy and open operations that record item usage.
  */
 export class VaultItems {
+  private pendingUsage: {
+    generation: number
+    uses: Map<string, { count: number; usedAt: string }>
+  } | null = null
+
   constructor(
     private readonly core: VaultCore,
     private readonly platform: VaultPlatform
@@ -491,8 +496,11 @@ export class VaultItems {
     })
   }
 
-  copyPassword(request: LoginIdRequest): Promise<void> {
-    return this.useLogin(request, async (login) => {
+  copyPassword(
+    request: LoginIdRequest,
+    validateAuthorization?: ItemReadAuthorizationValidator
+  ): Promise<void> {
+    return this.useLogin(request, validateAuthorization, async (login) => {
       assertSecretField(login.type, 'password')
       await this.platform.copyText(login.password)
     })
@@ -508,15 +516,21 @@ export class VaultItems {
     })
   }
 
-  copyTotp(request: LoginIdRequest): Promise<void> {
-    return this.useLogin(request, async (login) => {
+  copyTotp(
+    request: LoginIdRequest,
+    validateAuthorization?: ItemReadAuthorizationValidator
+  ): Promise<void> {
+    return this.useLogin(request, validateAuthorization, async (login) => {
       if (login.type !== 'login' || !login.totp) throw new VaultError('INVALID_INPUT')
       await this.platform.copyText(generateTotp(login.totp, this.core.now()).code)
     })
   }
 
-  copyField(request: ItemFieldRequest): Promise<void> {
-    return this.useLogin(request, async (login) => {
+  copyField(
+    request: ItemFieldRequest,
+    validateAuthorization?: ItemReadAuthorizationValidator
+  ): Promise<void> {
+    return this.useLogin(request, validateAuthorization, async (login) => {
       assertCopyField(login.type, request.field)
       const value =
         request.field === 'uri'
@@ -529,8 +543,11 @@ export class VaultItems {
     })
   }
 
-  copyCustomField(request: CustomFieldRequest): Promise<void> {
-    return this.useLogin(request, async (login) => {
+  copyCustomField(
+    request: CustomFieldRequest,
+    validateAuthorization?: ItemReadAuthorizationValidator
+  ): Promise<void> {
+    return this.useLogin(request, validateAuthorization, async (login) => {
       if (request.expectedUpdatedAt !== login.updatedAt) throw new VaultError('INVALID_INPUT')
       const value = customFieldValue(login, customFieldFromSource(login, request.source))
       if (!value) throw new VaultError('INVALID_INPUT')
@@ -538,15 +555,21 @@ export class VaultItems {
     })
   }
 
-  copyUsername(request: LoginIdRequest): Promise<void> {
-    return this.useLogin(request, async (login) => {
+  copyUsername(
+    request: LoginIdRequest,
+    validateAuthorization?: ItemReadAuthorizationValidator
+  ): Promise<void> {
+    return this.useLogin(request, validateAuthorization, async (login) => {
       assertCopyField(login.type, 'username')
       await this.platform.copyText(login.username)
     })
   }
 
-  openLoginUri(request: LoginOpenUriRequest): Promise<void> {
-    return this.useLogin(request, async (login) => {
+  openLoginUri(
+    request: LoginOpenUriRequest,
+    validateAuthorization?: ItemReadAuthorizationValidator
+  ): Promise<void> {
+    return this.useLogin(request, validateAuthorization, async (login) => {
       assertCopyField(login.type, 'uri')
       const selectedUri = loginUriAt(login, request.uriIndex)
       let url: URL
@@ -562,25 +585,62 @@ export class VaultItems {
     })
   }
 
-  private useLogin<T>(
+  /**
+   * Reads the login synchronously from the last committed snapshot, so a background sync or an
+   * earlier usage write cannot leave an explicit copy waiting behind network or disk I/O. Lock
+   * starts by blocking fast reads, and authorization is validated before this turn can yield.
+   * Usage is recorded afterwards without delaying the caller.
+   */
+  private async useLogin<T>(
     request: LoginIdRequest,
+    validateAuthorization: ItemReadAuthorizationValidator | undefined,
     operation: (login: StoredLogin) => Promise<T>
   ): Promise<T> {
-    return this.core.exclusive(async () => {
-      assertUuid(request.id)
-      const current = this.core.requireData()
-      assertNoPendingPersonalVaultPurge(current.sync)
-      const currentLogin = findLogin(current, request.id)
-      assertActiveLogin(currentLogin)
-      const result = await operation(currentLogin)
-      const next = cloneData(current)
-      const usedLogin = findLogin(next, request.id)
-      const now = this.core.nowIso()
-      usedLogin.usageCount = Math.min(Number.MAX_SAFE_INTEGER, usedLogin.usageCount + 1)
-      usedLogin.lastUsedAt = now
-      next.updatedAt = now
-      await this.core.commit(next)
-      return result
-    })
+    assertUuid(request.id)
+    const current = this.core.requireFastReadData()
+    assertNoPendingPersonalVaultPurge(current.sync)
+    const login = findLogin(current, request.id)
+    assertActiveLogin(login)
+    const generation = this.core.generation
+    if (login.reprompt === 1 && !validateAuthorization?.([login.id], { generation })) {
+      throw new VaultError('REPROMPT_REQUIRED')
+    }
+    const result = await operation(login)
+    this.recordUsage(login.id, generation)
+    return result
+  }
+
+  /** Coalesces usage from quick successive copies into one vault write. */
+  private recordUsage(id: string, generation: number): void {
+    const usedAt = this.core.nowIso()
+    const pending = this.pendingUsage
+    if (pending && pending.generation === generation) {
+      pending.uses.set(id, { count: (pending.uses.get(id)?.count ?? 0) + 1, usedAt })
+      return
+    }
+    const batch = { generation, uses: new Map([[id, { count: 1, usedAt }]]) }
+    this.pendingUsage = batch
+    void this.core
+      .exclusive(async () => {
+        if (this.pendingUsage === batch) this.pendingUsage = null
+        const next = cloneData(this.core.requireData())
+        assertNoPendingPersonalVaultPurge(next.sync)
+        let latest: string | null = null
+        for (const [loginId, use] of batch.uses) {
+          const login = next.logins.find((candidate) => candidate.id === loginId)
+          if (!login) continue
+          login.usageCount = Math.min(Number.MAX_SAFE_INTEGER, login.usageCount + use.count)
+          login.lastUsedAt = use.usedAt
+          latest = use.usedAt
+        }
+        if (latest === null) return
+        next.updatedAt = latest
+        await this.core.commit(next, batch.generation)
+        this.platform.itemUsageRecorded?.()
+      })
+      .catch(() => {
+        // Usage statistics are advisory; a lock or a concurrent purge must not surface as a copy
+        // failure after the value already reached the clipboard.
+      })
   }
 }

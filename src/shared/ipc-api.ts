@@ -270,7 +270,8 @@ export const IPC_API = {
     onLocked: signal('vault:locked'),
     onLockRequested: signal('vault:lock-requested'),
     onUnlocked: signal('vault:unlocked'),
-    onChanged: signal('vault:changed')
+    onChanged: signal('vault:changed'),
+    onItemsChanged: signal('vault:items-changed')
   },
   portability: {
     export: invoke('vault:export', forward<VaultExportRequest>).returns<VaultExportResult>(),

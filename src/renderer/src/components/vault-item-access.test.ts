@@ -3,7 +3,6 @@ import { toLoginSummary } from '../../../shared/login-summary'
 import type { LoginSummary, SharedLoginSummary } from '../../../shared/vault-contract'
 import {
   createVaultItemAccess,
-  tracksItemUsage,
   type CustomFieldLocator,
   type VaultItemAccess
 } from './vault-item-access'
@@ -132,10 +131,5 @@ describe('createVaultItemAccess', () => {
       authorizationToken: 'cached-token'
     })
     expect(withReprompt).not.toHaveBeenCalled()
-  })
-
-  it('tracks usage only for personal items', () => {
-    expect(tracksItemUsage(personalItem)).toBe(true)
-    expect(tracksItemUsage(sharedItem)).toBe(false)
   })
 })

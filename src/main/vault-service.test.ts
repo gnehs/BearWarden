@@ -8396,6 +8396,57 @@ describe('VaultService encrypted local data', () => {
     expect(copyText).toHaveBeenCalledOnce()
   })
 
+  it('copies without waiting for an operation that holds the vault mutex', async () => {
+    const { copyText, service } = await createHarness()
+    await service.setup(MASTER_PASSWORD)
+    const login = await service.createLogin({
+      name: 'Busy',
+      username: 'u',
+      password: 'busy-secret'
+    })
+    let release!: () => void
+    const held = service.runAuthorizedOperation(
+      () => true,
+      async (authorize) => {
+        authorize([login.id])
+        await new Promise<void>((resolve) => {
+          release = resolve
+        })
+      }
+    )
+
+    await service.copyPassword({ id: login.id })
+    expect(copyText).toHaveBeenCalledWith('busy-secret')
+
+    release()
+    await held
+    expect(await service.getLogin({ id: login.id })).toMatchObject({ usageCount: 1 })
+  })
+
+  it('copies protected items from the snapshot only with authorization, then records usage', async () => {
+    const { copyText, service } = await createHarness()
+    await service.setup(MASTER_PASSWORD)
+    const login = await service.createLogin({
+      name: 'Protected',
+      username: 'protected-user',
+      password: 'protected-secret',
+      reprompt: 1
+    })
+
+    await expect(service.copyPassword({ id: login.id })).rejects.toMatchObject({
+      code: 'REPROMPT_REQUIRED'
+    })
+    await expect(service.copyPassword({ id: login.id }, () => false)).rejects.toMatchObject({
+      code: 'REPROMPT_REQUIRED'
+    })
+    expect(copyText).not.toHaveBeenCalled()
+
+    await service.copyUsername({ id: login.id }, () => true)
+    await service.copyPassword({ id: login.id }, () => true)
+    expect(copyText).toHaveBeenLastCalledWith('protected-secret')
+    expect(await service.getLogin({ id: login.id })).toMatchObject({ usageCount: 2 })
+  })
+
   it('requires authorization before revealing or copying protected and deleted history', async () => {
     const { copyText, service } = await createHarness()
     await service.setup(MASTER_PASSWORD)
@@ -10661,11 +10712,12 @@ describe('VaultService encrypted local data', () => {
     const originalUpdatedAt = (await service.getLogin({ id: zeta.id })).updatedAt
     await service.copyPassword({ id: zeta.id })
     expect(copyText).toHaveBeenCalledWith('zeta-secret')
-    expect((await service.listLogins())[0]?.id).toBe(zeta.id)
+    // Usage is written after the copy resolves; getLogin queues behind that write.
     expect(await service.getLogin({ id: zeta.id })).toMatchObject({
       usageCount: 1,
       updatedAt: originalUpdatedAt
     })
+    expect((await service.listLogins())[0]?.id).toBe(zeta.id)
 
     const alphaUpdatedAt = (await service.getLogin({ id: alpha.id })).updatedAt
     await service.copyUsername({ id: alpha.id })
@@ -10673,11 +10725,11 @@ describe('VaultService encrypted local data', () => {
 
     await service.openLoginUri({ id: alpha.id })
     expect(openExternal).toHaveBeenCalledWith('https://alpha.example/')
-    expect((await service.listLogins())[0]?.id).toBe(alpha.id)
     expect(await service.getLogin({ id: alpha.id })).toMatchObject({
       usageCount: 2,
       updatedAt: alphaUpdatedAt
     })
+    expect((await service.listLogins())[0]?.id).toBe(alpha.id)
     expect((await service.listLogins({ sort: 'frequency' })).map((login) => login.id)).toEqual([
       alpha.id,
       zeta.id

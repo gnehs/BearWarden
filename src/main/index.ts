@@ -843,7 +843,12 @@ if (hasSingleInstanceLock)
         copyText: (text) => sensitiveClipboard.write(text),
         copySensitiveText: (text, maxLifetimeSeconds) =>
           sensitiveClipboard.write(text, maxLifetimeSeconds),
-        openExternal: openAllowedExternalUrl
+        openExternal: openAllowedExternalUrl,
+        itemUsageRecorded: () => {
+          const window = mainWindow
+          if (window && !window.isDestroyed())
+            sendIpcEvent(window.webContents, 'vault:items-changed')
+        }
       },
       {
         createSyncClient: (sync) =>

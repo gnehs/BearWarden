@@ -2081,6 +2081,8 @@ describe('registerVaultIpc reprompt gate', () => {
       openSharedLoginUri: vi.fn(async () => undefined),
       getTotp: vi.fn(async () => ({ code: '123456', period: 30, remainingSeconds: 12 })),
       copyTotp: vi.fn(async () => undefined),
+      copyUsername: vi.fn(async () => undefined),
+      copyPassword: vi.fn(async () => undefined),
       revealSecret: vi.fn(async () => 'secret'),
       copyField: vi.fn(async () => undefined),
       revealEditorSecrets: vi.fn(async () => ({ fields: {}, customFields: [] })),
@@ -3478,14 +3480,12 @@ describe('registerVaultIpc reprompt gate', () => {
     ['login:set-favorite', 'setLoginFavorite', { id: 'item-a', favorite: true }],
     ['login:move', 'moveLogin', { id: 'item-a', folderId: null }],
     ['login:get-totp', 'getTotp', { id: 'item-a' }],
-    ['login:copy-totp', 'copyTotp', { id: 'item-a' }],
     ['item:reveal-secret', 'revealSecret', { id: 'item-a', field: 'password' }],
     [
       'item:reveal-editor-secrets',
       'revealEditorSecrets',
       { id: 'item-a', expectedUpdatedAt: '2026-07-16T00:00:00.000Z' }
-    ],
-    ['login:open-uri', 'openLoginUri', { id: 'item-a' }]
+    ]
   ])('blocks %s before invoking %s without an item token', async (channel, method, input) => {
     const { event, vault } = harness()
     await expect(electronMock.handlers.get(channel)!(event, input)).rejects.toThrow(
@@ -3548,6 +3548,34 @@ describe('registerVaultIpc reprompt gate', () => {
       handler(event, { id: 'item-a', authorizationToken: authorization.token })
     ).resolves.toMatchObject({ attachmentId: 'cover-a' })
   })
+
+  it.each([
+    ['login:copy-username', 'copyUsername', { id: 'item-a' }],
+    ['login:copy-password', 'copyPassword', { id: 'item-a' }],
+    ['login:copy-totp', 'copyTotp', { id: 'item-a' }],
+    ['login:open-uri', 'openLoginUri', { id: 'item-a' }],
+    ['item:copy-field', 'copyField', { id: 'item-a', field: 'username' }]
+  ])(
+    'lets the service authorize %s from the snapshot without holding the IPC authorization mutex',
+    async (channel, method, input) => {
+      const { event, vault, setAuthorizationState } = harness()
+      setAuthorizationState({ reprompt: 1, generation: 3 })
+      const handler = electronMock.handlers.get(channel)!
+
+      await handler(event, input)
+      expect(vault.runAuthorizedOperation).not.toHaveBeenCalled()
+      const [, unauthorized] = vi.mocked(vault[method]).mock.lastCall!
+      expect(unauthorized(['item-a'], { generation: 3 })).toBe(false)
+
+      const authorization = (await electronMock.handlers.get('login:authorize')!(event, {
+        id: 'item-a',
+        masterPassword: 'correct horse battery staple'
+      })) as { token: string }
+      await handler(event, { ...input, authorizationToken: authorization.token })
+      const [, authorized] = vi.mocked(vault[method]).mock.lastCall!
+      expect(authorized(['item-a'], { generation: 3 })).toBe(true)
+    }
+  )
 
   it('lets the service enforce deleted-history authorization inside the atomic read', async () => {
     const { event, vault, setAuthorizationState } = harness()
@@ -3663,7 +3691,10 @@ describe('registerVaultIpc reprompt gate', () => {
       expect(vault[method]).not.toHaveBeenCalled()
       await handler(event, { id: 'item-a' })
       expect(vault[method]).toHaveBeenCalledOnce()
-      expect(vault[method]).toHaveBeenCalledWith({ id: 'item-a' })
+      expect(vault[method]).toHaveBeenCalledWith(
+        { id: 'item-a' },
+        ...(method === 'copyTotp' ? [expect.any(Function)] : [])
+      )
     }
   })
 
@@ -4188,12 +4219,14 @@ describe('registerVaultIpc reprompt gate', () => {
     const copy = electronMock.handlers.get('item:copy-field')!
     await copy(event, { id: 'item-a', field: 'uri', uriIndex: 1, authorizationToken: 'token' })
     expect(vault.copyField).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'item-a', field: 'uri', uriIndex: 1 })
+      expect.objectContaining({ id: 'item-a', field: 'uri', uriIndex: 1 }),
+      expect.any(Function)
     )
     const open = electronMock.handlers.get('login:open-uri')!
     await open(event, { id: 'item-a', uriIndex: 1, authorizationToken: 'token' })
     expect(vault.openLoginUri).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'item-a', uriIndex: 1 })
+      expect.objectContaining({ id: 'item-a', uriIndex: 1 }),
+      expect.any(Function)
     )
     await expect(
       create(event, { name: 'Invalid match', uris: [{ uri: 'x', match: 6 }] })

@@ -36,7 +36,7 @@ import {
   assertCopyField
 } from './item-fields'
 import { assertServerAcceptsNewItemType } from './policy'
-import type { StoredSharedLogin, VaultPlatform } from './types'
+import type { StoredSharedLogin, VaultData, VaultPlatform } from './types'
 import { remoteDraft } from './sync-snapshots'
 import { sharedLoginFromRemote } from './local-records'
 
@@ -169,9 +169,12 @@ export class VaultSharedItems {
     return login
   }
 
-  private findReadableSharedLogin(id: string): StoredSharedLogin {
+  private findReadableSharedLogin(
+    id: string,
+    data: VaultData = this.core.requireData()
+  ): StoredSharedLogin {
     assertUuid(id)
-    const login = this.core.requireData().sharedLogins.find((candidate) => candidate.id === id)
+    const login = data.sharedLogins.find((candidate) => candidate.id === id)
     if (
       !login ||
       login.deletedAt !== null ||
@@ -323,19 +326,18 @@ export class VaultSharedItems {
     })
   }
 
-  copySharedField(request: ItemFieldRequest): Promise<void> {
-    return this.core.exclusive(async () => {
-      const login = this.findReadableSharedLogin(request.id)
-      assertCopyField(login.type, request.field)
-      const value =
-        request.field === 'uri'
-          ? loginUriAt(login, request.uriIndex)
-          : request.field === 'cardExpiration'
-            ? [login.expMonth, login.expYear].filter(Boolean).join(' / ')
-            : login[request.field]
-      if (typeof value !== 'string' || value.length === 0) throw new VaultError('INVALID_INPUT')
-      await this.platform.copyText(value)
-    })
+  /** Copies read the committed snapshot so a background sync cannot delay them. */
+  async copySharedField(request: ItemFieldRequest): Promise<void> {
+    const login = this.findReadableSharedLogin(request.id, this.core.requireFastReadData())
+    assertCopyField(login.type, request.field)
+    const value =
+      request.field === 'uri'
+        ? loginUriAt(login, request.uriIndex)
+        : request.field === 'cardExpiration'
+          ? [login.expMonth, login.expYear].filter(Boolean).join(' / ')
+          : login[request.field]
+    if (typeof value !== 'string' || value.length === 0) throw new VaultError('INVALID_INPUT')
+    await this.platform.copyText(value)
   }
 
   revealSharedCustomField(request: CustomFieldRequest): Promise<string> {
@@ -348,14 +350,12 @@ export class VaultSharedItems {
     })
   }
 
-  copySharedCustomField(request: CustomFieldRequest): Promise<void> {
-    return this.core.exclusive(async () => {
-      const login = this.findReadableSharedLogin(request.id)
-      if (request.expectedUpdatedAt !== login.updatedAt) throw new VaultError('INVALID_INPUT')
-      const value = customFieldValue(login, customFieldFromSource(login, request.source))
-      if (!value) throw new VaultError('INVALID_INPUT')
-      await this.platform.copyText(value)
-    })
+  async copySharedCustomField(request: CustomFieldRequest): Promise<void> {
+    const login = this.findReadableSharedLogin(request.id, this.core.requireFastReadData())
+    if (request.expectedUpdatedAt !== login.updatedAt) throw new VaultError('INVALID_INPUT')
+    const value = customFieldValue(login, customFieldFromSource(login, request.source))
+    if (!value) throw new VaultError('INVALID_INPUT')
+    await this.platform.copyText(value)
   }
 
   getSharedTotp(request: LoginIdRequest): Promise<TotpCodeView> {
@@ -366,12 +366,10 @@ export class VaultSharedItems {
     })
   }
 
-  copySharedTotp(request: LoginIdRequest): Promise<void> {
-    return this.core.exclusive(async () => {
-      const login = this.findReadableSharedLogin(request.id)
-      if (login.type !== 'login' || !login.totp) throw new VaultError('INVALID_INPUT')
-      await this.platform.copyText(generateTotp(login.totp, this.core.now()).code)
-    })
+  async copySharedTotp(request: LoginIdRequest): Promise<void> {
+    const login = this.findReadableSharedLogin(request.id, this.core.requireFastReadData())
+    if (login.type !== 'login' || !login.totp) throw new VaultError('INVALID_INPUT')
+    await this.platform.copyText(generateTotp(login.totp, this.core.now()).code)
   }
 
   openSharedLoginUri(request: LoginOpenUriRequest): Promise<void> {

@@ -183,6 +183,8 @@ export interface VaultPlatform {
   /** Copies highly sensitive text with a hard lifetime cap independent of user settings. */
   copySensitiveText?: (text: string, maxLifetimeSeconds: number) => void | Promise<void>
   openExternal: (url: string) => void | Promise<void>
+  /** Called after a copy or open has persisted the item's usage count and last-used time. */
+  itemUsageRecorded?: () => void
 }
 
 /** Main-process-only input for the native Web Vault provider-7 connector. */

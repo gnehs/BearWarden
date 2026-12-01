@@ -748,32 +748,50 @@ export class VaultService {
     return this.items.revealCustomField(request)
   }
 
-  copyPassword(request: LoginIdRequest): Promise<void> {
-    return this.items.copyPassword(request)
+  copyPassword(
+    request: LoginIdRequest,
+    validateAuthorization?: ItemReadAuthorizationValidator
+  ): Promise<void> {
+    return this.items.copyPassword(request, validateAuthorization)
   }
 
   getTotp(request: LoginIdRequest): Promise<TotpCodeView> {
     return this.items.getTotp(request)
   }
 
-  copyTotp(request: LoginIdRequest): Promise<void> {
-    return this.items.copyTotp(request)
+  copyTotp(
+    request: LoginIdRequest,
+    validateAuthorization?: ItemReadAuthorizationValidator
+  ): Promise<void> {
+    return this.items.copyTotp(request, validateAuthorization)
   }
 
-  copyField(request: ItemFieldRequest): Promise<void> {
-    return this.items.copyField(request)
+  copyField(
+    request: ItemFieldRequest,
+    validateAuthorization?: ItemReadAuthorizationValidator
+  ): Promise<void> {
+    return this.items.copyField(request, validateAuthorization)
   }
 
-  copyCustomField(request: CustomFieldRequest): Promise<void> {
-    return this.items.copyCustomField(request)
+  copyCustomField(
+    request: CustomFieldRequest,
+    validateAuthorization?: ItemReadAuthorizationValidator
+  ): Promise<void> {
+    return this.items.copyCustomField(request, validateAuthorization)
   }
 
-  copyUsername(request: LoginIdRequest): Promise<void> {
-    return this.items.copyUsername(request)
+  copyUsername(
+    request: LoginIdRequest,
+    validateAuthorization?: ItemReadAuthorizationValidator
+  ): Promise<void> {
+    return this.items.copyUsername(request, validateAuthorization)
   }
 
-  openLoginUri(request: LoginOpenUriRequest): Promise<void> {
-    return this.items.openLoginUri(request)
+  openLoginUri(
+    request: LoginOpenUriRequest,
+    validateAuthorization?: ItemReadAuthorizationValidator
+  ): Promise<void> {
+    return this.items.openLoginUri(request, validateAuthorization)
   }
 
   runAuthorizedOperation<T>(
