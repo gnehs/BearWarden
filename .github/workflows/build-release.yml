@@ -96,8 +96,105 @@ jobs:
           codesign --verify --strict --verbose=2 "$helper_app"
           "$helper_app/Contents/MacOS/bearwarden-macos-autofill" self-test
 
-      - name: Build ad-hoc signed macOS installers
+      - name: Detect macOS signing credentials
+        id: mac-signing
         if: matrix.target == 'mac'
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+        run: |
+          if [ -n "$CERTIFICATE" ]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare Developer ID signing
+        if: matrix.target == 'mac' && steps.mac-signing.outputs.enabled == 'true'
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APP_PROFILE: ${{ secrets.MACOS_PROVISIONING_PROFILE_APP_BASE64 }}
+          PROVIDER_PROFILE: ${{ secrets.MACOS_PROVISIONING_PROFILE_PROVIDER_BASE64 }}
+          API_KEY: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+        run: |
+          signing_directory="$RUNNER_TEMP/signing"
+          mkdir -m 700 "$signing_directory"
+          keychain="$signing_directory/signing.keychain-db"
+          keychain_password="$(openssl rand -hex 24)"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          printf '%s' "$CERTIFICATE" | base64 --decode > "$signing_directory/certificate.p12"
+          security import "$signing_directory/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security
+          rm "$signing_directory/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity="$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | head -n 1)"
+          test -n "$identity"
+          printf '%s' "$APP_PROFILE" | base64 --decode > "$signing_directory/app.provisionprofile"
+          printf '%s' "$PROVIDER_PROFILE" | base64 --decode > "$signing_directory/provider.provisionprofile"
+          printf '%s' "$API_KEY" | base64 --decode > "$signing_directory/AuthKey.p8"
+          {
+            echo "BEARWARDEN_SIGNING_KEYCHAIN=$keychain"
+            echo "BEARWARDEN_CODESIGN_IDENTITY=$identity"
+            echo "BEARWARDEN_MAC_PROVISIONING_PROFILE=$signing_directory/app.provisionprofile"
+            echo "BEARWARDEN_PROVIDER_PROVISIONING_PROFILE=$signing_directory/provider.provisionprofile"
+            echo "APPLE_API_KEY=$signing_directory/AuthKey.p8"
+          } >> "$GITHUB_ENV"
+
+      - name: Build macOS credential provider
+        if: matrix.target == 'mac' && steps.mac-signing.outputs.enabled == 'true'
+        run: |
+          brew install xcodegen
+          pnpm run build:native:mac:provider
+          test -d resources/bin/BearWardenCredentialProvider.appex
+          test -f resources/bin/credential-provider.node
+        env:
+          BEARWARDEN_DEVELOPMENT_TEAM: B9L8C6DP9L
+
+      - name: Build signed and notarized macOS installers
+        if: matrix.target == 'mac' && steps.mac-signing.outputs.enabled == 'true'
+        run: node scripts/package-macos-provider.mjs ${{ matrix.architecture }}
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          NODE_OPTIONS: --require=./.github/scripts/electron-vite-stdout.cjs
+
+      - name: Verify notarized macOS applications
+        if: matrix.target == 'mac' && steps.mac-signing.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          found_app=false
+          while IFS= read -r -d '' app; do
+            found_app=true
+            codesign --verify --deep --strict --verbose=2 "$app"
+            signature_info="$(codesign -d --verbose=4 "$app" 2>&1)"
+            grep -q '^Identifier=net.gnehs.bearwarden$' <<< "$signature_info"
+            grep -q '^TeamIdentifier=B9L8C6DP9L$' <<< "$signature_info"
+            grep -q '^Authority=Developer ID Application: ' <<< "$signature_info"
+            spctl --assess --type execute --verbose=4 "$app" 2>&1 | grep -q 'source=Notarized Developer ID'
+            xcrun stapler validate "$app"
+            appex="$app/Contents/PlugIns/BearWardenCredentialProvider.appex"
+            appex_info="$(codesign -d --verbose=4 "$appex" 2>&1)"
+            grep -q '^Identifier=net.gnehs.bearwarden.credential-provider$' <<< "$appex_info"
+            grep -q '^TeamIdentifier=B9L8C6DP9L$' <<< "$appex_info"
+            test "$(codesign -d --entitlements :- "$appex" 2>/dev/null | plutil -extract 'com\.apple\.developer\.authentication-services\.autofill-credential-provider' raw -)" = true
+            codesign --verify --strict --verbose=2 "$app/Contents/Resources/credential-provider.node"
+            "$app/Contents/Helpers/BearWarden Autofill Helper.app/Contents/MacOS/bearwarden-macos-autofill" self-test
+          done < <(find dist -type d -name 'BearWarden.app' -not -path '*/PlugIns/*' -print0)
+          test "$found_app" = true
+
+      - name: Remove signing material
+        if: always() && matrix.target == 'mac' && steps.mac-signing.outputs.enabled == 'true'
+        run: |
+          if [ -n "${BEARWARDEN_SIGNING_KEYCHAIN:-}" ]; then
+            security delete-keychain "$BEARWARDEN_SIGNING_KEYCHAIN" || true
+          fi
+          rm -rf "$RUNNER_TEMP/signing"
+
+      - name: Build ad-hoc signed macOS installers
+        if: matrix.target == 'mac' && steps.mac-signing.outputs.enabled != 'true'
         run: >-
           pnpm exec electron-builder --mac ${{ matrix.architecture }} --publish never
           --config.mac.identity=-
@@ -109,7 +206,7 @@ jobs:
           NODE_OPTIONS: --require=./.github/scripts/electron-vite-stdout.cjs
 
       - name: Verify macOS application signatures
-        if: matrix.target == 'mac'
+        if: matrix.target == 'mac' && steps.mac-signing.outputs.enabled != 'true'
         shell: bash
         run: |
           found_app=false
