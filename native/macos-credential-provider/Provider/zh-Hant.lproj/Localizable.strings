@@ -1,0 +1,16 @@
+/* Credential picker title; %@ is the website host or domain. */
+"title.chooseLogin" = "選擇 %@ 的登入項目";
+"list.accessibilityLabel" = "符合的登入項目";
+"status.loading" = "正在載入登入項目…";
+"status.locked" = "BearWarden 已鎖定。請先解鎖，再試一次。";
+"status.notRunning" = "BearWarden 未在執行。";
+"status.empty" = "沒有符合此網站的已儲存登入項目。";
+"error.generic" = "BearWarden 目前無法提供密碼。";
+"error.timedOut" = "BearWarden 沒有及時回應。";
+"error.notFound" = "這個登入項目已不存在。";
+"error.repromptRequired" = "這個登入項目需要主密碼，請改從 BearWarden 填入。";
+"error.openFailed" = "無法開啟 BearWarden。";
+"button.cancel" = "取消";
+"button.fill" = "填入";
+"button.retry" = "再試一次";
+"button.openBearWarden" = "開啟 BearWarden";

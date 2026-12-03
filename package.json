@@ -23,6 +23,7 @@
     "prestart": "install-electron --no",
     "start": "node --require=./.github/scripts/electron-vite-stdout.cjs ./node_modules/electron-vite/bin/electron-vite.js preview",
     "build:native:mac": "./scripts/build-macos-autofill-helper.sh",
+    "build:native:mac:provider": "./scripts/build-macos-credential-provider.sh",
     "predev": "install-electron --no && pnpm run build:native:mac",
     "dev": "node --require=./.github/scripts/electron-vite-stdout.cjs ./node_modules/electron-vite/bin/electron-vite.js dev",
     "build": "pnpm run typecheck && node --require=./.github/scripts/electron-vite-stdout.cjs ./node_modules/electron-vite/bin/electron-vite.js build",
@@ -30,6 +31,8 @@
     "build:unpack": "pnpm run build:native:mac && pnpm run build && electron-builder --dir",
     "build:win": "pnpm run build && electron-builder --win",
     "build:mac": "pnpm run build:native:mac && pnpm run build && electron-builder --mac",
+    "build:unpack:provider": "pnpm run build:native:mac && pnpm run build:native:mac:provider && pnpm run build && node scripts/package-macos-provider.mjs --dir",
+    "build:mac:provider": "pnpm run build:native:mac && pnpm run build:native:mac:provider && pnpm run build && node scripts/package-macos-provider.mjs",
     "build:linux": "pnpm run build && electron-builder --linux"
   },
   "dependencies": {

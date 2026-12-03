@@ -1,0 +1,24 @@
+name: BearWardenCredentialProvider
+options:
+  deploymentTarget:
+    macOS: "14.0"
+  developmentLanguage: en
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+targets:
+  BearWardenCredentialProvider:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Provider
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.gnehs.bearwarden.credential-provider
+        PRODUCT_NAME: BearWardenCredentialProvider
+        INFOPLIST_FILE: Provider/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Provider/Provider.entitlements

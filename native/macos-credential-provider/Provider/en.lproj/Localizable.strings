@@ -1,0 +1,16 @@
+/* Credential picker title; %@ is the website host or domain. */
+"title.chooseLogin" = "Choose a login for %@";
+"list.accessibilityLabel" = "Matching logins";
+"status.loading" = "Loading logins…";
+"status.locked" = "BearWarden is locked. Unlock it, then try again.";
+"status.notRunning" = "BearWarden isn't running.";
+"status.empty" = "No saved logins match this website.";
+"error.generic" = "BearWarden can't provide passwords right now.";
+"error.timedOut" = "BearWarden didn't respond in time.";
+"error.notFound" = "This login is no longer available.";
+"error.repromptRequired" = "This login requires your master password. Fill it from BearWarden instead.";
+"error.openFailed" = "BearWarden couldn't be opened.";
+"button.cancel" = "Cancel";
+"button.fill" = "Fill";
+"button.retry" = "Try Again";
+"button.openBearWarden" = "Open BearWarden";
