@@ -40,20 +40,35 @@ export type AutofillCredentialConsumer = (credentials: AutofillCredentials) => P
 export const PASSWORD_PROVIDER_MAX_IDENTIFIER_LENGTH = 2048
 
 /**
- * Metadata-only record for the macOS credential identity store. It carries no password and is
- * shaped exactly like the native addon's `NativePasswordIdentity`.
+ * Metadata-only record for the macOS credential identity store. It carries no secret and is
+ * shaped exactly like the native addon's `NativeCredentialIdentity`.
  */
-export interface PasswordProviderIdentity {
-  readonly type: 'domain' | 'url'
-  readonly identifier: string
-  readonly user: string
-  /** The login item id. */
-  readonly recordIdentifier: string
-  /** Larger is preferred: the item's usage count. */
-  readonly rank: number
-}
+export type CredentialProviderIdentity =
+  | {
+      readonly kind: 'password'
+      readonly type: 'domain' | 'url'
+      readonly identifier: string
+      readonly user: string
+      /** The login item id. */
+      readonly recordIdentifier: string
+      /** Larger is preferred: the item's usage count. */
+      readonly rank: number
+    }
+  | {
+      readonly kind: 'passkey'
+      readonly rpId: string
+      readonly userName: string
+      /** base64url */
+      readonly credentialId: string
+      /** base64url */
+      readonly userHandle: string
+      /** The login item id. */
+      readonly recordIdentifier: string
+      /** Larger is preferred: the item's usage count. */
+      readonly rank: number
+    }
 
-export interface PasswordProviderIdentitySnapshot {
+export interface CredentialProviderIdentitySnapshot {
   readonly generation: number
-  readonly identities: readonly PasswordProviderIdentity[]
+  readonly identities: readonly CredentialProviderIdentity[]
 }

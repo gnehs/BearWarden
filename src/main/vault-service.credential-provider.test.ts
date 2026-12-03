@@ -25,7 +25,7 @@ afterEach(async () => {
   )
 })
 
-describe('VaultService password provider identities', () => {
+describe('VaultService credential provider identities', () => {
   it('publishes one metadata record per usable web URI and never a password', async () => {
     const service = await createHarness()
     const login = await service.createLogin({
@@ -46,10 +46,10 @@ describe('VaultService password provider identities', () => {
       ]
     })
 
-    const snapshot = await service.listPasswordProviderIdentities()
+    const snapshot = await service.listCredentialProviderIdentities()
 
     expect(snapshot.generation).toBe(await service.unlockedGeneration())
-    const base = { user: 'alice', recordIdentifier: login.id, rank: 0 }
+    const base = { kind: 'password', user: 'alice', recordIdentifier: login.id, rank: 0 }
     expect(snapshot.identities).toEqual([
       { type: 'domain', identifier: 'www.example.com', ...base },
       { type: 'domain', identifier: 'host.example.com', ...base },
@@ -86,16 +86,74 @@ describe('VaultService password provider identities', () => {
       async () => undefined
     )
 
-    const { identities } = await service.listPasswordProviderIdentities()
+    const { identities } = await service.listCredentialProviderIdentities()
 
     expect(identities).toEqual([
-      { type: 'domain', identifier: 'example.com', user: 'u', recordIdentifier: used.id, rank: 1 }
+      {
+        kind: 'password',
+        type: 'domain',
+        identifier: 'example.com',
+        user: 'u',
+        recordIdentifier: used.id,
+        rank: 1
+      }
+    ])
+  })
+
+  it('publishes discoverable passkeys of usable items with base64url ids', async () => {
+    const service = await createHarness()
+    const addPasskey = async (
+      name: string,
+      options: { discoverable?: boolean; reprompt?: 0 | 1; userName?: string } = {}
+    ): Promise<{ id: string; credentialId: Uint8Array }> => {
+      const login = await service.createLogin({
+        name,
+        username: `${name}-login`,
+        ...(options.reprompt === undefined ? {} : { reprompt: options.reprompt })
+      })
+      const created = await service.createPasskey(
+        {
+          itemId: login.id,
+          expectedUpdatedAt: login.updatedAt,
+          expectedGeneration: await service.unlockedGeneration(),
+          rpId: 'example.com',
+          rpName: 'Example',
+          userHandle: Buffer.from(`handle-${name}`),
+          userName: options.userName ?? `${name}-passkey`,
+          userDisplayName: name,
+          discoverable: options.discoverable ?? true,
+          replaceExisting: false,
+          requireUserVerification: false,
+          userVerified: false
+        },
+        () => true
+      )
+      return { id: login.id, credentialId: created.credentialId }
+    }
+    const usable = await addPasskey('usable')
+    await addPasskey('server-side', { discoverable: false })
+    await addPasskey('protected', { reprompt: 1 })
+
+    const { identities } = await service.listCredentialProviderIdentities()
+
+    expect(identities).toEqual([
+      {
+        kind: 'passkey',
+        rpId: 'example.com',
+        userName: 'usable-passkey',
+        credentialId: Buffer.from(usable.credentialId).toString('base64url'),
+        userHandle: Buffer.from('handle-usable').toString('base64url'),
+        recordIdentifier: usable.id,
+        rank: 0
+      }
     ])
   })
 
   it('fails closed while locked', async () => {
     const service = await createHarness()
     await service.lock()
-    await expect(service.listPasswordProviderIdentities()).rejects.toMatchObject({ code: 'LOCKED' })
+    await expect(service.listCredentialProviderIdentities()).rejects.toMatchObject({
+      code: 'LOCKED'
+    })
   })
 })

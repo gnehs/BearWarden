@@ -17,12 +17,14 @@ import {
   type AutofillCredentialConsumer,
   type AutofillDiscoveryResult,
   type AutofillExecutionRequest,
-  type PasswordProviderIdentity,
-  type PasswordProviderIdentitySnapshot
+  type CredentialProviderIdentity,
+  type CredentialProviderIdentitySnapshot
 } from '../autofill'
 import { validatePasskeyOrigin } from '../passkey-origin-validation'
 import { MAX_URI_LENGTH } from './limits'
 import type { VaultLoginUri } from '../../shared/vault-contract'
+import type { StoredPasskeyCredential } from '../passkey'
+import type { StoredLogin } from './types'
 import { assertUuid } from './parse-primitives'
 import { toView, compareText } from './views'
 import {
@@ -31,7 +33,8 @@ import {
   normalizePasskeyCredentialIds,
   assertPasskeyApproval,
   findPasskeyVaultMatches,
-  activeVaultContainsCredentialId
+  activeVaultContainsCredentialId,
+  decodeStoredPasskeyCredentialId
 } from './passkey-parsing'
 import { parseSupportedSshAgentPublicKeyBlob, sshAgentFingerprint } from './ssh-helpers'
 import type {
@@ -51,10 +54,15 @@ import type {
   PasskeyVaultAssertionResult
 } from './types'
 
+const MAX_PASSKEY_USER_HANDLE_BYTES = 64
+
+type PasswordProviderService = Pick<
+  Extract<CredentialProviderIdentity, { kind: 'password' }>,
+  'type' | 'identifier'
+>
+
 /** Maps one stored URI to the identity store's service form, following its match strategy. */
-function passwordProviderService(
-  loginUri: VaultLoginUri
-): Pick<PasswordProviderIdentity, 'type' | 'identifier'> | null {
+function passwordProviderService(loginUri: VaultLoginUri): PasswordProviderService | null {
   const trimmed = loginUri.uri.trim()
   // Match the URI matcher: a bare host such as `example.org` is a web address.
   const absolute = trimmed.includes('://')
@@ -84,6 +92,39 @@ function passwordProviderService(
     case 4:
     case 5:
       return null
+  }
+}
+
+/** A stored passkey the system can offer, or `null` when a field would not survive the trip. */
+function passkeyProviderIdentity(
+  login: StoredLogin,
+  passkey: StoredPasskeyCredential
+): CredentialProviderIdentity | null {
+  if (!passkey.discoverable || passkey.userHandle === null) return null
+  let rpId: string
+  try {
+    rpId = normalizePasskeyRpId(passkey.rpId)
+  } catch {
+    return null
+  }
+  const credentialId = decodeStoredPasskeyCredentialId(passkey.credentialId)
+  const userHandle = Buffer.from(passkey.userHandle, 'base64url')
+  if (
+    credentialId === null ||
+    userHandle.length === 0 ||
+    userHandle.length > MAX_PASSKEY_USER_HANDLE_BYTES ||
+    userHandle.toString('base64url') !== passkey.userHandle
+  ) {
+    return null
+  }
+  return {
+    kind: 'passkey',
+    rpId,
+    userName: passkey.userName || login.username,
+    credentialId: credentialId.toString('base64url'),
+    userHandle: passkey.userHandle,
+    recordIdentifier: login.id,
+    rank: login.usageCount
   }
 }
 
@@ -310,13 +351,14 @@ export class VaultIntegrations {
   }
 
   /**
-   * Metadata for the macOS credential identity store. Protected (reprompt) items stay out so the
-   * system never suggests a username that the vault UI would hide.
+   * Metadata for the macOS credential identity store: one password identity per web URI and one
+   * passkey identity per discoverable passkey. Protected (reprompt) items stay out so the system
+   * never suggests an account that the vault UI would hide.
    */
-  listPasswordProviderIdentities(): Promise<PasswordProviderIdentitySnapshot> {
+  listCredentialProviderIdentities(): Promise<CredentialProviderIdentitySnapshot> {
     return this.core.exclusive(async () => {
       const data = this.core.requireData()
-      const identities: PasswordProviderIdentity[] = []
+      const identities: CredentialProviderIdentity[] = []
       for (const login of data.logins) {
         if (
           login.type !== 'login' ||
@@ -334,11 +376,16 @@ export class VaultIntegrations {
           if (seen.has(key)) continue
           seen.add(key)
           identities.push({
+            kind: 'password',
             ...service,
             user: login.username,
             recordIdentifier: login.id,
             rank: login.usageCount
           })
+        }
+        for (const passkey of login.passkeys) {
+          const identity = passkeyProviderIdentity(login, passkey)
+          if (identity) identities.push(identity)
         }
       }
       return { generation: this.core.generation, identities }

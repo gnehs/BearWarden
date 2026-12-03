@@ -1,19 +1,19 @@
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { PasswordProviderIdentity } from '../autofill'
+import type { CredentialProviderIdentity } from '../autofill'
 
 export const CREDENTIAL_PROVIDER_APP_GROUP = 'B9L8C6DP9L.net.gnehs.bearwarden'
 export const CREDENTIAL_PROVIDER_PEER_REQUIREMENT =
   'identifier "net.gnehs.bearwarden.credential-provider" and anchor apple generic and certificate leaf[subject.OU] = "B9L8C6DP9L"'
 const ADDON_FILE_NAME = 'credential-provider.node'
 
-export type NativePasswordIdentity = PasswordProviderIdentity
+export type NativeCredentialIdentity = CredentialProviderIdentity
 
 /** The `credential-provider.node` addon. Promise rejections carry `code` `disabled` or `internal`. */
 export interface CredentialProviderNative {
   getState(): Promise<{ enabled: boolean; supportsIncrementalUpdates: boolean }>
-  replaceIdentities(identities: readonly NativePasswordIdentity[]): Promise<void>
+  replaceIdentities(identities: readonly NativeCredentialIdentity[]): Promise<void>
   removeAllIdentities(): Promise<void>
   /** Uses LOCAL_PEERTOKEN to check the peer has our UID and satisfies `requirement`. */
   verifyPeer(fd: number, requirement: string): boolean

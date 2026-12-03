@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PasswordProviderIdentity } from '../autofill'
+import type { CredentialProviderIdentity } from '../autofill'
 import { VaultError } from '../vault-errors'
 import { CredentialIdentitySync } from './identity-sync'
 
-const IDENTITY: PasswordProviderIdentity = {
+const IDENTITY: CredentialProviderIdentity = {
+  kind: 'password',
   type: 'domain',
   identifier: 'example.com',
   user: 'alice',
@@ -19,7 +20,7 @@ function harness(enabled = true): {
     removeAllIdentities: ReturnType<typeof vi.fn>
   }
   vault: {
-    listPasswordProviderIdentities: ReturnType<typeof vi.fn>
+    listCredentialProviderIdentities: ReturnType<typeof vi.fn>
     unlockedGeneration: ReturnType<typeof vi.fn>
   }
 } {
@@ -29,7 +30,10 @@ function harness(enabled = true): {
     removeAllIdentities: vi.fn(async () => undefined)
   }
   const vault = {
-    listPasswordProviderIdentities: vi.fn(async () => ({ generation: 4, identities: [IDENTITY] })),
+    listCredentialProviderIdentities: vi.fn(async () => ({
+      generation: 4,
+      identities: [IDENTITY]
+    })),
     unlockedGeneration: vi.fn(async () => 4)
   }
   return { sync: new CredentialIdentitySync({ native, vault, debounceMs: 100 }), native, vault }
@@ -59,7 +63,7 @@ describe('CredentialIdentitySync', () => {
     const { sync, native, vault } = harness(false)
     sync.schedule()
     await settle(sync)
-    expect(vault.listPasswordProviderIdentities).not.toHaveBeenCalled()
+    expect(vault.listCredentialProviderIdentities).not.toHaveBeenCalled()
     expect(native.replaceIdentities).not.toHaveBeenCalled()
   })
 
@@ -73,7 +77,7 @@ describe('CredentialIdentitySync', () => {
 
   it('keeps existing identities when the vault is locked', async () => {
     const { sync, native, vault } = harness()
-    vault.listPasswordProviderIdentities.mockRejectedValueOnce(new VaultError('LOCKED'))
+    vault.listCredentialProviderIdentities.mockRejectedValueOnce(new VaultError('LOCKED'))
     sync.schedule()
     await settle(sync)
     expect(native.replaceIdentities).not.toHaveBeenCalled()
@@ -83,7 +87,7 @@ describe('CredentialIdentitySync', () => {
   it('clears after an in-flight rebuild without letting the rebuild write afterwards', async () => {
     const { sync, native, vault } = harness()
     let release!: () => void
-    vault.listPasswordProviderIdentities.mockImplementationOnce(
+    vault.listCredentialProviderIdentities.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           release = () => resolve({ generation: 4, identities: [IDENTITY] })
@@ -91,7 +95,7 @@ describe('CredentialIdentitySync', () => {
     )
     sync.schedule()
     await vi.advanceTimersByTimeAsync(100)
-    await vi.waitFor(() => expect(vault.listPasswordProviderIdentities).toHaveBeenCalled())
+    await vi.waitFor(() => expect(vault.listCredentialProviderIdentities).toHaveBeenCalled())
     const cleared = sync.clear()
     release()
     await cleared

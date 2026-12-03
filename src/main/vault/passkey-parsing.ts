@@ -57,7 +57,7 @@ export function normalizePasskeyCredentialIds(value: unknown): Buffer[] {
   return value.map(normalizePasskeyCredentialId)
 }
 
-function decodeStoredPasskeyCredentialId(value: unknown): Buffer | null {
+export function decodeStoredPasskeyCredentialId(value: unknown): Buffer | null {
   if (typeof value !== 'string') return null
   if (value.startsWith('b64.')) {
     const encoded = value.slice(4)

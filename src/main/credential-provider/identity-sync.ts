@@ -1,11 +1,11 @@
-import type { PasswordProviderIdentitySnapshot } from '../autofill'
+import type { CredentialProviderIdentitySnapshot } from '../autofill'
 import { VaultError } from '../vault-errors'
 import type { CredentialProviderNative } from './native'
 
 const DEFAULT_DEBOUNCE_MS = 1_000
 
 export interface IdentitySyncVault {
-  listPasswordProviderIdentities(): Promise<PasswordProviderIdentitySnapshot>
+  listCredentialProviderIdentities(): Promise<CredentialProviderIdentitySnapshot>
   unlockedGeneration(): Promise<number>
 }
 
@@ -81,7 +81,7 @@ export class CredentialIdentitySync {
     if (epoch !== this.epoch) return
     const { enabled } = await this.options.native.getState()
     if (!enabled || epoch !== this.epoch) return
-    const snapshot = await this.options.vault.listPasswordProviderIdentities()
+    const snapshot = await this.options.vault.listCredentialProviderIdentities()
     if (epoch !== this.epoch) return
     if ((await this.options.vault.unlockedGeneration()) !== snapshot.generation) return
     if (epoch !== this.epoch) return
