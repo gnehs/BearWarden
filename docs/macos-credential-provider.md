@@ -133,14 +133,14 @@ HTML 密碼欄不應假設 Chrome／Firefox 必定採用系統 password provider
 
 ### 識別碼
 
-| 項目 | 值 |
-| --- | --- |
-| Team ID | `B9L8C6DP9L` |
-| 主 app bundle ID（僅 macOS，`mac.appId`） | `net.gnehs.bearwarden` |
-| appex bundle ID | `net.gnehs.bearwarden.credential-provider` |
-| App Group | `B9L8C6DP9L.net.gnehs.bearwarden` |
-| Socket | `~/Library/Group Containers/B9L8C6DP9L.net.gnehs.bearwarden/cp.sock`（`sun_path` 上限 104 bytes，檔名保持短） |
-| appex 簽章 requirement | `identifier "net.gnehs.bearwarden.credential-provider" and anchor apple generic and certificate leaf[subject.OU] = "B9L8C6DP9L"` |
+| 項目                                      | 值                                                                                                                               |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Team ID                                   | `B9L8C6DP9L`                                                                                                                     |
+| 主 app bundle ID（僅 macOS，`mac.appId`） | `net.gnehs.bearwarden`                                                                                                           |
+| appex bundle ID                           | `net.gnehs.bearwarden.credential-provider`                                                                                       |
+| App Group                                 | `B9L8C6DP9L.net.gnehs.bearwarden`                                                                                                |
+| Socket                                    | `~/Library/Group Containers/B9L8C6DP9L.net.gnehs.bearwarden/cp.sock`（`sun_path` 上限 104 bytes，檔名保持短）                    |
+| appex 簽章 requirement                    | `identifier "net.gnehs.bearwarden.credential-provider" and anchor apple generic and certificate leaf[subject.OU] = "B9L8C6DP9L"` |
 
 Windows／Linux 的 `appId` 維持 `com.bearwarden.app`，避免 NSIS GUID 與 AppUserModelID 變動。
 
