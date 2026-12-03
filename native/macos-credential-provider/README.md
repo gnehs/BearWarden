@@ -1,15 +1,18 @@
 # BearWarden macOS credential provider
 
-The AutoFill password provider has two native parts. Both implement the contract in
+The AutoFill password and passkey provider has two native parts. Both implement the contract in
 `docs/macos-credential-provider.md`.
 
 - `Provider/` is the sandboxed app extension (`net.gnehs.bearwarden.credential-provider`). It
   asks the running BearWarden main process for logins over the App Group socket and shows a
-  programmatic AppKit picker. Strings live in `en.lproj` and `zh-Hant.lproj`.
+  programmatic AppKit picker. Passkey requests are forwarded to BearWarden, which approves and
+  signs them in its main window while the extension waits. Closing the extension closes the
+  socket, which aborts the ceremony. Strings live in `en.lproj` and `zh-Hant.lproj`.
 - `addon/credential_provider.m` is the Node-API addon (`credential-provider.node`) that the
   Electron main process loads. `ASCredentialIdentityStore` only accepts calls from the
   extension's host app main executable, so the identity store lives here, together with
-  `verifyPeer` for the socket.
+  `verifyPeer` for the socket. `replaceIdentities` takes password and passkey identities and
+  rejects the whole call with `internal` if any entry is malformed.
 
 ## Build
 

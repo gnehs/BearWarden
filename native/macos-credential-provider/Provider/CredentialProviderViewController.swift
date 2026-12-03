@@ -4,6 +4,15 @@ import AuthenticationServices
 private enum ProviderOperation {
     case list(services: [ServiceIdentifier])
     case credential(itemID: String, services: [ServiceIdentifier])
+    case passkeyAssertion(PasskeyAssertionRequest)
+    case passkeyRegistration(PasskeyRegistrationRequest)
+
+    var pendingScreen: PickerScreen {
+        switch self {
+        case .list, .credential: .loading
+        case .passkeyAssertion, .passkeyRegistration: .awaitingConfirmation
+        }
+    }
 }
 
 final class CredentialProviderViewController: ASCredentialProviderViewController {
@@ -31,7 +40,52 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         start(.list(services: ServiceIdentifier.requestable(serviceIdentifiers)), retryable: true)
     }
 
+    override func prepareCredentialList(
+        for serviceIdentifiers: [ASCredentialServiceIdentifier],
+        requestParameters: ASPasskeyCredentialRequestParameters
+    ) {
+        pickerView.setPasskeyTitle(relyingParty: requestParameters.relyingPartyIdentifier, registering: false)
+        start(.passkeyAssertion(PasskeyAssertionRequest(
+            relyingPartyID: requestParameters.relyingPartyIdentifier,
+            clientDataHash: requestParameters.clientDataHash,
+            allowedCredentialIDs: requestParameters.allowedCredentials,
+            userVerification: UserVerification(requestParameters.userVerificationPreference)
+        )), retryable: true)
+    }
+
+    override func prepareInterface(forPasskeyRegistration registrationRequest: any ASCredentialRequest) {
+        guard let request = registrationRequest as? ASPasskeyCredentialRequest,
+              let identity = request.credentialIdentity as? ASPasskeyCredentialIdentity else {
+            cancel(.failed)
+            return
+        }
+        pickerView.setPasskeyTitle(relyingParty: identity.relyingPartyIdentifier, registering: true)
+        start(.passkeyRegistration(PasskeyRegistrationRequest(
+            relyingPartyID: identity.relyingPartyIdentifier,
+            clientDataHash: request.clientDataHash,
+            userName: identity.userName,
+            userHandle: identity.userHandle,
+            excludedCredentialIDs: Self.excludedCredentialIDs(of: request),
+            algorithms: request.supportedAlgorithms.map(\.rawValue),
+            userVerification: UserVerification(request.userVerificationPreference)
+        )), retryable: true)
+    }
+
     override func prepareInterfaceToProvideCredential(for credentialRequest: any ASCredentialRequest) {
+        if let request = credentialRequest as? ASPasskeyCredentialRequest {
+            guard let identity = request.credentialIdentity as? ASPasskeyCredentialIdentity else {
+                cancel(.credentialIdentityNotFound)
+                return
+            }
+            pickerView.setPasskeyTitle(relyingParty: identity.relyingPartyIdentifier, registering: false)
+            start(.passkeyAssertion(PasskeyAssertionRequest(
+                relyingPartyID: identity.relyingPartyIdentifier,
+                clientDataHash: request.clientDataHash,
+                allowedCredentialIDs: [identity.credentialID],
+                userVerification: UserVerification(request.userVerificationPreference)
+            )), retryable: true)
+            return
+        }
         pickerView.setTitle(for: nil)
         guard let operation = Self.credentialOperation(for: credentialRequest) else {
             pickerView.render(.failed(.notFound))
@@ -41,6 +95,11 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
 
     override func provideCredentialWithoutUserInteraction(for credentialRequest: any ASCredentialRequest) {
+        // Passkey approval and user verification happen in the BearWarden window.
+        if credentialRequest is ASPasskeyCredentialRequest {
+            cancel(.userInteractionRequired)
+            return
+        }
         guard let client, case let .credential(itemID, services) = Self.credentialOperation(for: credentialRequest) else {
             cancel(.credentialIdentityNotFound)
             return
@@ -55,7 +114,9 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                     self?.cancel(.credentialIdentityNotFound)
                 case .server(.locked), .server(.repromptRequired), .notRunning, .timedOut, .transport:
                     self?.cancel(.userInteractionRequired)
-                case .server(.invalidRequest), .server(.unavailable), .malformedResponse:
+                case .server(.cancelled):
+                    self?.cancel(.userCanceled)
+                case .server(.invalidRequest), .server(.unavailable), .server(.unsupported), .malformedResponse:
                     self?.cancel(.failed)
                 }
             }
@@ -67,6 +128,11 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
               let itemID = identity.recordIdentifier,
               let service = ServiceIdentifier(identity.serviceIdentifier) else { return nil }
         return .credential(itemID: itemID, services: [service])
+    }
+
+    private static func excludedCredentialIDs(of request: ASPasskeyCredentialRequest) -> [Data] {
+        guard #available(macOS 15.0, *) else { return [] }
+        return request.excludedCredentials?.map(\.credentialID) ?? []
     }
 
     private func retry() {
@@ -105,7 +171,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         guard !isFinished else { return }
         if retryable { retryOperation = operation }
         activeTask?.cancel()
-        pickerView.render(.loading)
+        pickerView.render(operation.pendingScreen)
         guard let client else {
             pickerView.render(.failed(.generic))
             return
@@ -137,9 +203,22 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                 guard !Task.isCancelled else { return nil }
                 complete(with: credential)
                 return nil
+            case let .passkeyAssertion(request):
+                let assertion = try await client.passkeyAssertion(request)
+                guard !Task.isCancelled else { return nil }
+                complete(request, with: assertion)
+                return nil
+            case let .passkeyRegistration(request):
+                let registration = try await client.passkeyRegistration(request)
+                guard !Task.isCancelled else { return nil }
+                complete(request, with: registration)
+                return nil
             }
+        } catch .server(.cancelled) {
+            if !Task.isCancelled { cancel(.userCanceled) }
+            return nil
         } catch {
-            return PickerScreen(failure: error)
+            return PickerScreen(failure: error, operation: operation)
         }
     }
 
@@ -148,6 +227,36 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         isFinished = true
         extensionContext.completeRequest(
             withSelectedCredential: ASPasswordCredential(user: credential.username, password: credential.password),
+            completionHandler: nil
+        )
+    }
+
+    private func complete(_ request: PasskeyAssertionRequest, with assertion: PasskeyAssertion) {
+        guard !isFinished else { return }
+        isFinished = true
+        extensionContext.completeAssertionRequest(
+            using: ASPasskeyAssertionCredential(
+                userHandle: assertion.userHandle,
+                relyingParty: request.relyingPartyID,
+                signature: assertion.signature,
+                clientDataHash: request.clientDataHash,
+                authenticatorData: assertion.authenticatorData,
+                credentialID: assertion.credentialID
+            ),
+            completionHandler: nil
+        )
+    }
+
+    private func complete(_ request: PasskeyRegistrationRequest, with registration: PasskeyRegistration) {
+        guard !isFinished else { return }
+        isFinished = true
+        extensionContext.completeRegistrationRequest(
+            using: ASPasskeyRegistrationCredential(
+                relyingParty: request.relyingPartyID,
+                clientDataHash: request.clientDataHash,
+                credentialID: registration.credentialID,
+                attestationObject: registration.attestationObject
+            ),
             completionHandler: nil
         )
     }
@@ -161,15 +270,18 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 }
 
 private extension PickerScreen {
-    init(failure: ProviderFailure) {
-        switch failure {
-        case .notRunning: self = .notRunning
-        case .server(.locked): self = .locked
-        case .server(.notFound): self = .failed(.notFound)
-        case .server(.repromptRequired): self = .failed(.repromptRequired)
-        case .timedOut: self = .failed(.timedOut)
-        case .server(.invalidRequest), .server(.unavailable), .transport, .malformedResponse:
-            self = .failed(.generic)
+    init(failure: ProviderFailure, operation: ProviderOperation) {
+        switch (failure, operation) {
+        case (.notRunning, _): self = .notRunning
+        case (.server(.locked), _): self = .locked
+        case (.server(.repromptRequired), _): self = .failed(.repromptRequired)
+        case (.timedOut, _): self = .failed(.timedOut)
+        case (.server(.unsupported), _): self = .failed(.passkeyUnsupported)
+        case (.server(.notFound), .list), (.server(.notFound), .credential): self = .failed(.notFound)
+        case (.server(.notFound), .passkeyAssertion): self = .failed(.passkeyNotFound)
+        case (.server(.notFound), .passkeyRegistration): self = .failed(.passkeyLoginMissing)
+        case (_, .list), (_, .credential): self = .failed(.generic)
+        case (_, .passkeyAssertion), (_, .passkeyRegistration): self = .failed(.passkeyGeneric)
         }
     }
 }

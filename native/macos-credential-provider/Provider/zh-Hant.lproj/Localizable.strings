@@ -14,3 +14,12 @@
 "button.fill" = "填入";
 "button.retry" = "再試一次";
 "button.openBearWarden" = "開啟 BearWarden";
+/* Passkey sign-in title; %@ is the relying party domain. */
+"title.passkeyAssertion" = "使用通行密鑰登入 %@";
+/* Passkey creation title; %@ is the relying party domain. */
+"title.passkeyRegistration" = "為 %@ 儲存通行密鑰";
+"status.awaitingConfirmation" = "請在 BearWarden 中確認這個通行密鑰請求。";
+"error.passkeyGeneric" = "BearWarden 目前無法完成這個通行密鑰請求。";
+"error.passkeyNotFound" = "這個通行密鑰已不存在。";
+"error.passkeyLoginMissing" = "請先在 BearWarden 為此網站儲存登入項目，再試一次。";
+"error.passkeyUnsupported" = "BearWarden 不支援此網站要求的通行密鑰類型。";

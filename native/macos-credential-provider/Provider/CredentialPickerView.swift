@@ -7,6 +7,10 @@ enum PickerMessage: Equatable {
     case notFound
     case repromptRequired
     case openFailed
+    case passkeyGeneric
+    case passkeyNotFound
+    case passkeyLoginMissing
+    case passkeyUnsupported
 
     var text: String {
         switch self {
@@ -15,12 +19,18 @@ enum PickerMessage: Equatable {
         case .notFound: NSLocalizedString("error.notFound", comment: "")
         case .repromptRequired: NSLocalizedString("error.repromptRequired", comment: "")
         case .openFailed: NSLocalizedString("error.openFailed", comment: "")
+        case .passkeyGeneric: NSLocalizedString("error.passkeyGeneric", comment: "")
+        case .passkeyNotFound: NSLocalizedString("error.passkeyNotFound", comment: "")
+        case .passkeyLoginMissing: NSLocalizedString("error.passkeyLoginMissing", comment: "")
+        case .passkeyUnsupported: NSLocalizedString("error.passkeyUnsupported", comment: "")
         }
     }
 }
 
 enum PickerScreen: Equatable {
     case loading
+    /// A passkey request is waiting for the user to approve it in the BearWarden window.
+    case awaitingConfirmation
     case items([ListedItem])
     case locked
     case notRunning
@@ -70,12 +80,23 @@ final class CredentialPickerView: NSView, NSTableViewDataSource, NSTableViewDele
         titleLabel.stringValue = String(format: NSLocalizedString("title.chooseLogin", comment: ""), displayName)
     }
 
+    func setPasskeyTitle(relyingParty: String, registering: Bool) {
+        let format = registering
+            ? NSLocalizedString("title.passkeyRegistration", comment: "")
+            : NSLocalizedString("title.passkeyAssertion", comment: "")
+        titleLabel.stringValue = String(format: format, relyingParty)
+    }
+
     func render(_ screen: PickerScreen) {
         let showsList: Bool
         switch screen {
         case .loading:
             showsList = false
             showStatus(NSLocalizedString("status.loading", comment: ""), busy: true)
+            setPrimary(nil)
+        case .awaitingConfirmation:
+            showsList = false
+            showStatus(NSLocalizedString("status.awaitingConfirmation", comment: ""), busy: true)
             setPrimary(nil)
         case let .items(items):
             showsList = true

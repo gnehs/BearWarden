@@ -14,3 +14,12 @@
 "button.fill" = "Fill";
 "button.retry" = "Try Again";
 "button.openBearWarden" = "Open BearWarden";
+/* Passkey sign-in title; %@ is the relying party domain. */
+"title.passkeyAssertion" = "Sign in to %@ with a passkey";
+/* Passkey creation title; %@ is the relying party domain. */
+"title.passkeyRegistration" = "Save a passkey for %@";
+"status.awaitingConfirmation" = "Confirm this passkey request in BearWarden.";
+"error.passkeyGeneric" = "BearWarden can't complete this passkey request right now.";
+"error.passkeyNotFound" = "This passkey is no longer available.";
+"error.passkeyLoginMissing" = "Save a login for this website in BearWarden first, then try again.";
+"error.passkeyUnsupported" = "BearWarden doesn't support the passkey type this website requested.";
