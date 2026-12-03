@@ -9,8 +9,19 @@ import type {
   AutofillDiscoveryResult,
   AutofillExecutionRequest
 } from '../autofill'
+import type {
+  PasskeyAssertion,
+  PasskeyCeremonyCreateRequest,
+  PasskeyCeremonyGetRequest,
+  PasskeyRegistration
+} from '../passkey-ceremony-service'
+import { PasskeyRequestCoordinatorError } from '../passkey-request-coordinator'
 import { VaultError } from '../vault-errors'
-import { CredentialProviderServer, type CredentialProviderVault } from './server'
+import {
+  CredentialProviderServer,
+  type CredentialProviderPasskeys,
+  type CredentialProviderVault
+} from './server'
 
 const ITEM_A = '0f8fad5b-d9cb-469f-a165-70867728950e'
 const ITEM_B = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
@@ -73,9 +84,59 @@ function fakeVault(): FakeVault {
   }
 }
 
+const ASSERTION: PasskeyAssertion = {
+  type: 'public-key',
+  credentialId: Uint8Array.from([1, 2, 3]),
+  rawId: Uint8Array.from([1, 2, 3]),
+  authenticatorData: Uint8Array.from([4]),
+  signature: Uint8Array.from([5, 6]),
+  userHandle: Uint8Array.from([7])
+}
+
+const REGISTRATION: PasskeyRegistration = {
+  type: 'public-key',
+  credentialId: Uint8Array.from([8]),
+  rawId: Uint8Array.from([8]),
+  attestationObject: Uint8Array.from([9, 10]),
+  authenticatorData: Uint8Array.from([11]),
+  publicKey: Uint8Array.from([12]),
+  publicKeyAlgorithm: -7,
+  alg: -7
+}
+
+type FakePasskeys = CredentialProviderPasskeys & {
+  register: ReturnType<
+    typeof vi.fn<(request: PasskeyCeremonyCreateRequest) => Promise<PasskeyRegistration>>
+  >
+  assert: ReturnType<
+    typeof vi.fn<(request: PasskeyCeremonyGetRequest) => Promise<PasskeyAssertion>>
+  >
+}
+
+function fakePasskeys(): FakePasskeys {
+  return {
+    register: vi.fn(async () => REGISTRATION),
+    assert: vi.fn(async () => ASSERTION)
+  }
+}
+
+/** Resolves like a ceremony that is still showing its dialog: only when the request aborts. */
+function untilAborted(request: { signal: AbortSignal }): Promise<never> {
+  return new Promise((_resolve, reject) => {
+    request.signal.addEventListener('abort', () =>
+      reject(new PasskeyRequestCoordinatorError('REQUEST_ABORTED'))
+    )
+  })
+}
+
 async function startServer(
   vault: CredentialProviderVault,
-  overrides: { verifyPeer?: (fd: number) => boolean; requestTimeoutMs?: number } = {}
+  overrides: {
+    verifyPeer?: (fd: number) => boolean
+    requestTimeoutMs?: number
+    passkeyRequestTimeoutMs?: number
+    passkeys?: CredentialProviderPasskeys
+  } = {}
 ): Promise<{
   server: CredentialProviderServer
   socketPath: string
@@ -88,9 +149,13 @@ async function startServer(
   const server = new CredentialProviderServer({
     socketPath,
     vault,
+    passkeys: overrides.passkeys ?? fakePasskeys(),
     verifyPeer: overrides.verifyPeer ?? (() => true),
     focusMainWindowForUnlock: focus,
-    ...(overrides.requestTimeoutMs ? { requestTimeoutMs: overrides.requestTimeoutMs } : {})
+    ...(overrides.requestTimeoutMs ? { requestTimeoutMs: overrides.requestTimeoutMs } : {}),
+    ...(overrides.passkeyRequestTimeoutMs
+      ? { passkeyRequestTimeoutMs: overrides.passkeyRequestTimeoutMs }
+      : {})
   })
   servers.push(server)
   await server.start()
@@ -301,6 +366,7 @@ describe('CredentialProviderServer', () => {
     const second = new CredentialProviderServer({
       socketPath: first.socketPath,
       vault: fakeVault(),
+      passkeys: fakePasskeys(),
       verifyPeer: () => true,
       focusMainWindowForUnlock: () => undefined
     })
@@ -312,5 +378,151 @@ describe('CredentialProviderServer', () => {
         frame({ v: 1, op: 'list', services: services('https://example.com/') })
       )
     ).toMatchObject({ ok: true })
+  })
+})
+
+describe('CredentialProviderServer passkeys', () => {
+  const b64 = (bytes: number[] | Buffer): string => Buffer.from(bytes).toString('base64url')
+  const hash = b64(Buffer.alloc(32, 1))
+  const passkeyGet = (overrides: Record<string, unknown> = {}): Buffer =>
+    frame({
+      v: 1,
+      op: 'passkey-get',
+      rpId: 'example.com',
+      clientDataHash: hash,
+      allowCredentialIds: [],
+      userVerification: 'preferred',
+      ...overrides
+    })
+  const passkeyCreate = (overrides: Record<string, unknown> = {}): Buffer =>
+    frame({
+      v: 1,
+      op: 'passkey-create',
+      rpId: 'example.com',
+      clientDataHash: hash,
+      userName: 'alice',
+      userHandle: b64([7]),
+      excludeCredentialIds: [],
+      algorithms: [-7],
+      userVerification: 'required',
+      ...overrides
+    })
+
+  it('answers an assertion bound to the connection and the system hash', async () => {
+    const passkeys = fakePasskeys()
+    const { socketPath } = await startServer(fakeVault(), { passkeys })
+    expect(await exchange(socketPath, passkeyGet())).toEqual({
+      v: 1,
+      ok: true,
+      passkeyAssertion: {
+        credentialId: 'AQID',
+        userHandle: 'Bw',
+        authenticatorData: 'BA',
+        signature: 'BQY'
+      }
+    })
+    const request = passkeys.assert.mock.calls[0]![0]
+    expect(request).toMatchObject({
+      kind: 'get',
+      peer: { provider: 'macos-authentication-services' },
+      origin: 'https://example.com',
+      clientDataHash: [...Buffer.alloc(32, 1)],
+      challenge: [...Buffer.alloc(32, 1)]
+    })
+    expect(request.signal.aborted).toBe(true)
+  })
+
+  it('answers a registration and gives each connection its own peer binding', async () => {
+    const passkeys = fakePasskeys()
+    const { socketPath } = await startServer(fakeVault(), { passkeys })
+    expect(await exchange(socketPath, passkeyCreate())).toEqual({
+      v: 1,
+      ok: true,
+      passkeyRegistration: { credentialId: 'CA', attestationObject: 'CQo' }
+    })
+    await exchange(socketPath, passkeyCreate())
+    const [first, second] = passkeys.register.mock.calls.map(([request]) => request.peer)
+    expect(first!.binding).not.toBe(second!.binding)
+    expect(first!.epoch).toBe(second!.epoch)
+  })
+
+  it('maps binding and ceremony failures to the v2 error codes', async () => {
+    const passkeys = fakePasskeys()
+    const vault = fakeVault()
+    const { socketPath, focus } = await startServer(vault, { passkeys })
+    const error = async (request: Buffer): Promise<unknown> =>
+      ((await exchange(socketPath, request)) as { error?: unknown }).error
+
+    expect(await error(passkeyCreate({ algorithms: [-257] }))).toBe('unsupported')
+    expect(await error(passkeyGet({ rpId: 'EXAMPLE.com' }))).toBe('invalid-request')
+    expect(passkeys.register).not.toHaveBeenCalled()
+    expect(passkeys.assert).not.toHaveBeenCalled()
+
+    const cases: [unknown, string][] = [
+      [new PasskeyRequestCoordinatorError('REQUEST_DENIED'), 'cancelled'],
+      [new PasskeyRequestCoordinatorError('USER_VERIFICATION_FAILED'), 'cancelled'],
+      [new PasskeyRequestCoordinatorError('REQUEST_UNAVAILABLE'), 'not-found'],
+      [new PasskeyRequestCoordinatorError('REQUEST_EXPIRED'), 'unavailable'],
+      [new VaultError('NOT_FOUND'), 'not-found'],
+      [new Error('disk exploded at /Users/secret'), 'unavailable'],
+      [new VaultError('LOCKED'), 'locked']
+    ]
+    for (const [thrown, code] of cases) {
+      passkeys.assert.mockRejectedValueOnce(thrown)
+      expect(await error(passkeyGet())).toBe(code)
+    }
+    expect(focus).toHaveBeenCalledOnce()
+  })
+
+  it('aborts the ceremony when the extension closes the connection first', async () => {
+    const passkeys = fakePasskeys()
+    passkeys.assert.mockImplementation(untilAborted)
+    const { socketPath } = await startServer(fakeVault(), { passkeys })
+    const socket = createConnection(socketPath)
+    socket.on('error', () => undefined)
+    socket.on('connect', () => socket.write(passkeyGet()))
+    await vi.waitFor(() => expect(passkeys.assert).toHaveBeenCalled())
+    const { signal } = passkeys.assert.mock.calls[0]![0]
+    expect(signal.aborted).toBe(false)
+    socket.destroy()
+    await vi.waitFor(() => expect(signal.aborted).toBe(true))
+  })
+
+  it('answers locked and closes the dialog at the lock barrier', async () => {
+    const passkeys = fakePasskeys()
+    passkeys.register.mockImplementation(untilAborted)
+    const { server, socketPath } = await startServer(fakeVault(), { passkeys })
+    const pending = exchange(socketPath, passkeyCreate())
+    await vi.waitFor(() => expect(passkeys.register).toHaveBeenCalled())
+    server.onVaultLocked()
+    expect(await pending).toEqual({ v: 1, ok: false, error: 'locked' })
+    expect(passkeys.register.mock.calls[0]![0].signal.aborted).toBe(true)
+  })
+
+  it('gives passkeys their own deadline, longer than the password one', async () => {
+    const passkeys = fakePasskeys()
+    passkeys.assert.mockImplementation(untilAborted)
+    const vault = fakeVault()
+    vault.discoverAutofillCandidates.mockImplementation(() => new Promise(() => undefined))
+    const { socketPath } = await startServer(vault, {
+      passkeys,
+      requestTimeoutMs: 40,
+      passkeyRequestTimeoutMs: 400
+    })
+    const timed = async (request: Buffer): Promise<{ response: unknown; elapsed: number }> => {
+      const started = performance.now()
+      const response = await exchange(socketPath, request)
+      return { response, elapsed: performance.now() - started }
+    }
+    const [password, passkey] = await Promise.all([
+      timed(frame({ v: 1, op: 'list', services: services('https://example.com/') })),
+      timed(passkeyGet())
+    ])
+    const unavailable = { v: 1, ok: false, error: 'unavailable' }
+    expect(password.response).toEqual(unavailable)
+    expect(password.elapsed).toBeLessThan(300)
+    expect(passkey.response).toEqual(unavailable)
+    expect(passkey.elapsed).toBeGreaterThanOrEqual(390)
+    expect(passkeys.assert.mock.calls[0]![0].signal.aborted).toBe(true)
   })
 })

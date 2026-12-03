@@ -233,7 +233,10 @@ function decodeBase64Url(
   return bytes
 }
 
-function validateTransportContext(context: PasskeyIngressTransportContext): PasskeyIngressPeer {
+/** Validates adapter-supplied connection state; shared by every passkey ingress binder. */
+export function validateTransportContext(
+  context: PasskeyIngressTransportContext
+): PasskeyIngressPeer {
   const candidate = record(context, 'INVALID_TRANSPORT_CONTEXT')
   exactKeys(candidate, ['provider', 'binding', 'epoch', 'signal'], [], 'INVALID_TRANSPORT_CONTEXT')
   const provider = boundedString(
@@ -602,7 +605,7 @@ function requestDigest(
   challenge: Uint8Array,
   options: PasskeyIngressCreateOptions | PasskeyIngressGetOptions
 ): readonly number[] {
-  const input = {
+  return canonicalRequestDigest({
     version: 1,
     peer,
     kind,
@@ -611,7 +614,11 @@ function requestDigest(
     clientDataHash: Buffer.from(clientDataHash).toString('base64url'),
     challenge: Buffer.from(challenge).toString('base64url'),
     options
-  }
+  })
+}
+
+/** SHA-256 over the key-sorted JSON form of `input`, the coordinator's `requestDigest`. */
+export function canonicalRequestDigest(input: unknown): readonly number[] {
   return frozenBytes(createHash('sha256').update(canonicalJson(input), 'utf8').digest())
 }
 

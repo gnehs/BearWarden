@@ -3,7 +3,7 @@ import type {
   PasskeyIngressCreateSnapshot,
   PasskeyIngressGetSnapshot,
   PasskeyIngressPeer,
-  PasskeyIngressSnapshot
+  PasskeyIngressUserVerification
 } from './passkey-ingress'
 import {
   PasskeyRequestCoordinator,
@@ -73,11 +73,44 @@ export interface PasskeyCeremonyServiceOptions {
   requestTimeoutMs?: number
 }
 
-export interface PasskeyCreateCeremonyResponse {
+interface PasskeyCeremonyRequestBase {
+  /** Authenticated out-of-band identity of the transport that carried the request. */
+  readonly peer: PasskeyIngressPeer
+  /** The transport-owned lifetime; aborting it cancels the ceremony and closes its dialog. */
+  readonly signal: AbortSignal
+  readonly requestDigest: readonly number[]
+  readonly clientDataHash: readonly number[]
+  readonly challenge: readonly number[]
+  /** Canonical origin already validated, or vouched for, by the ingress that bound the request. */
+  readonly origin: string
+  readonly rpId: string
+  readonly userVerification: PasskeyIngressUserVerification
+}
+
+export interface PasskeyCeremonyCreateRequest extends PasskeyCeremonyRequestBase {
+  readonly kind: 'create'
+  readonly rpName: string
+  readonly user: Readonly<{ id: readonly number[]; name: string; displayName: string }>
+  readonly discoverable: boolean
+  readonly excludeCredentialIds: readonly (readonly number[])[]
+}
+
+export interface PasskeyCeremonyGetRequest extends PasskeyCeremonyRequestBase {
+  readonly kind: 'get'
+  /** Empty means a discoverable-credential ceremony. */
+  readonly allowCredentialIds: readonly (readonly number[])[]
+}
+
+/**
+ * The transport-neutral ceremony input. A WebAuthn ingress snapshot and an AuthenticationServices
+ * request both bind to this shape; only the former carries clientDataJSON, which stays outside.
+ */
+export type PasskeyCeremonyRequest = PasskeyCeremonyCreateRequest | PasskeyCeremonyGetRequest
+
+export interface PasskeyRegistration {
   readonly type: 'public-key'
   readonly credentialId: Uint8Array
   readonly rawId: Uint8Array
-  readonly clientDataJSON: Uint8Array
   readonly attestationObject: Uint8Array
   readonly authenticatorData: Uint8Array
   readonly publicKey: Uint8Array
@@ -85,14 +118,21 @@ export interface PasskeyCreateCeremonyResponse {
   readonly alg: -7
 }
 
-export interface PasskeyGetCeremonyResponse {
+export interface PasskeyAssertion {
   readonly type: 'public-key'
   readonly credentialId: Uint8Array
   readonly rawId: Uint8Array
-  readonly clientDataJSON: Uint8Array
   readonly authenticatorData: Uint8Array
   readonly signature: Uint8Array
   readonly userHandle: Uint8Array | null
+}
+
+export interface PasskeyCreateCeremonyResponse extends PasskeyRegistration {
+  readonly clientDataJSON: Uint8Array
+}
+
+export interface PasskeyGetCeremonyResponse extends PasskeyAssertion {
+  readonly clientDataJSON: Uint8Array
 }
 
 interface ChoiceMappingBase {
@@ -118,7 +158,6 @@ interface RequestState {
   readonly kind: 'create' | 'get'
   readonly generation: number
   readonly peerBinding: string
-  readonly clientDataJSON: readonly number[]
   readonly choices: ReadonlyMap<string, ChoiceMapping>
   requestId: string | undefined
   coordinatorSignal: AbortSignal | undefined
@@ -126,7 +165,7 @@ interface RequestState {
 }
 
 interface GetOperationResult {
-  readonly response: PasskeyGetCeremonyResponse
+  readonly response: PasskeyAssertion
   readonly didPersistCounter: boolean
 }
 
@@ -183,6 +222,41 @@ function safeDetail(primary: string | null, secondary: string | null, fallback: 
       : fallback
 }
 
+function createRequestFromIngress(
+  snapshot: PasskeyIngressCreateSnapshot
+): PasskeyCeremonyCreateRequest {
+  return {
+    kind: 'create',
+    peer: snapshot.peer,
+    signal: snapshot.signal,
+    requestDigest: snapshot.requestDigest,
+    clientDataHash: snapshot.clientDataHash,
+    challenge: snapshot.challenge,
+    origin: snapshot.origin,
+    rpId: snapshot.rpId,
+    userVerification: snapshot.options.authenticatorSelection.userVerification,
+    rpName: snapshot.options.rp.name,
+    user: snapshot.options.user,
+    discoverable: snapshot.discoverable,
+    excludeCredentialIds: snapshot.options.excludeCredentials.map((entry) => entry.id)
+  }
+}
+
+function getRequestFromIngress(snapshot: PasskeyIngressGetSnapshot): PasskeyCeremonyGetRequest {
+  return {
+    kind: 'get',
+    peer: snapshot.peer,
+    signal: snapshot.signal,
+    requestDigest: snapshot.requestDigest,
+    clientDataHash: snapshot.clientDataHash,
+    challenge: snapshot.challenge,
+    origin: snapshot.origin,
+    rpId: snapshot.rpId,
+    userVerification: snapshot.options.userVerification,
+    allowCredentialIds: snapshot.options.allowCredentials.map((entry) => entry.id)
+  }
+}
+
 /**
  * Main-process-only adapter between an authenticated ingress snapshot, renderer consent, and the
  * atomic vault passkey APIs. It intentionally exposes no renderer ceremony ingress.
@@ -215,7 +289,21 @@ export class PasskeyCeremonyService {
     return this.coordinator.activeRequestCount
   }
 
+  /** WebAuthn ingress registration; the response echoes the bound clientDataJSON. */
   async create(snapshot: PasskeyIngressCreateSnapshot): Promise<PasskeyCreateCeremonyResponse> {
+    if (snapshot?.kind !== 'create') throw ceremonyError('INVALID_REQUEST')
+    const clientDataJSON = copiedBytes(snapshot.clientDataJSON)
+    return { ...(await this.register(createRequestFromIngress(snapshot))), clientDataJSON }
+  }
+
+  /** WebAuthn ingress assertion; the response echoes the bound clientDataJSON. */
+  async get(snapshot: PasskeyIngressGetSnapshot): Promise<PasskeyGetCeremonyResponse> {
+    if (snapshot?.kind !== 'get') throw ceremonyError('INVALID_REQUEST')
+    const clientDataJSON = copiedBytes(snapshot.clientDataJSON)
+    return { ...(await this.assert(getRequestFromIngress(snapshot))), clientDataJSON }
+  }
+
+  async register(snapshot: PasskeyCeremonyCreateRequest): Promise<PasskeyRegistration> {
     if (snapshot?.kind !== 'create') throw ceremonyError('INVALID_REQUEST')
     this.reserveSlot()
     let state: RequestState | undefined
@@ -253,8 +341,8 @@ export class PasskeyCeremonyService {
           challenge: copiedBytes(snapshot.challenge),
           origin: snapshot.origin,
           rpId: snapshot.rpId,
-          rpName: snapshot.options.rp.name,
-          userVerification: snapshot.options.authenticatorSelection.userVerification,
+          rpName: snapshot.rpName,
+          userVerification: snapshot.userVerification,
           choices: discovery.targets.map((target, index) =>
             Object.freeze({
               id: mappings[index]!.choiceId,
@@ -264,13 +352,11 @@ export class PasskeyCeremonyService {
               requiresReprompt: target.reprompt === 1
             })
           ),
-          userHandle: copiedBytes(snapshot.options.user.id),
-          userName: snapshot.options.user.name,
-          userDisplayName: snapshot.options.user.displayName,
+          userHandle: copiedBytes(snapshot.user.id),
+          userName: snapshot.user.name,
+          userDisplayName: snapshot.user.displayName,
           discoverable: snapshot.discoverable,
-          excludeCredentialIds: snapshot.options.excludeCredentials.map((entry) =>
-            copiedBytes(entry.id)
-          )
+          excludeCredentialIds: snapshot.excludeCredentialIds.map(copiedBytes)
         },
         (context) => this.performCreate(context, state!),
         snapshot.signal
@@ -284,15 +370,13 @@ export class PasskeyCeremonyService {
     }
   }
 
-  async get(snapshot: PasskeyIngressGetSnapshot): Promise<PasskeyGetCeremonyResponse> {
+  async assert(snapshot: PasskeyCeremonyGetRequest): Promise<PasskeyAssertion> {
     if (snapshot?.kind !== 'get') throw ceremonyError('INVALID_REQUEST')
     this.reserveSlot()
     let state: RequestState | undefined
     try {
       assertNotAborted(snapshot.signal)
-      const allowCredentialIds = snapshot.options.allowCredentials.map((entry) =>
-        copiedBytes(entry.id)
-      )
+      const allowCredentialIds = snapshot.allowCredentialIds.map(copiedBytes)
       const discovery = await this.options.vault.discoverPasskeyCredentials({
         rpId: snapshot.rpId,
         allowCredentialIds
@@ -331,7 +415,7 @@ export class PasskeyCeremonyService {
           origin: snapshot.origin,
           rpId: snapshot.rpId,
           rpName: snapshot.rpId,
-          userVerification: snapshot.options.userVerification,
+          userVerification: snapshot.userVerification,
           choices: discovery.credentials.map((candidate, index) =>
             Object.freeze({
               id: mappings[index]!.choiceId,
@@ -441,7 +525,7 @@ export class PasskeyCeremonyService {
   }
 
   private registerState(
-    snapshot: PasskeyIngressSnapshot,
+    snapshot: PasskeyCeremonyRequest,
     generation: number,
     mappings: readonly ChoiceMapping[]
   ): RequestState {
@@ -458,7 +542,6 @@ export class PasskeyCeremonyService {
       kind: snapshot.kind,
       generation,
       peerBinding: peerBinding(snapshot.peer),
-      clientDataJSON: frozenBytes(snapshot.clientDataJSON),
       choices,
       requestId: undefined,
       coordinatorSignal: undefined,
@@ -584,7 +667,7 @@ export class PasskeyCeremonyService {
   private async performCreate(
     context: PasskeyExecutionContext,
     state: RequestState
-  ): Promise<PasskeyCreateCeremonyResponse> {
+  ): Promise<PasskeyRegistration> {
     const mapping = this.selectedMapping(context, state, 'create') as CreateChoiceMapping
     const request = context.request
     if (request.kind !== 'create') throw ceremonyError('REQUEST_INVALIDATED')
@@ -615,7 +698,6 @@ export class PasskeyCeremonyService {
       type: 'public-key',
       credentialId,
       rawId: copiedBytes(credentialId),
-      clientDataJSON: copiedBytes(state.clientDataJSON),
       attestationObject: copiedBytes(result.attestationObject),
       authenticatorData: copiedBytes(result.authenticatorData),
       publicKey: copiedBytes(result.publicKey),
@@ -659,7 +741,6 @@ export class PasskeyCeremonyService {
         type: 'public-key',
         credentialId,
         rawId: copiedBytes(credentialId),
-        clientDataJSON: copiedBytes(state.clientDataJSON),
         authenticatorData: copiedBytes(result.authenticatorData),
         signature: copiedBytes(result.signature),
         userHandle: result.userHandle === null ? null : copiedBytes(result.userHandle)

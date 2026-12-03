@@ -5,6 +5,8 @@ import {
   CredentialProviderFrameDecoder,
   encodeCredentialProviderResponse,
   parseCredentialProviderRequest,
+  passkeyAssertionResponse,
+  passkeyRegistrationResponse,
   serviceIdentifierToUrl
 } from './protocol'
 
@@ -108,7 +110,107 @@ describe('credential provider request parsing', () => {
   })
 })
 
+describe('credential provider passkey request parsing', () => {
+  const b64 = (bytes: number[] | Buffer): string => Buffer.from(bytes).toString('base64url')
+  const hash = b64(Buffer.alloc(32, 7))
+  const get = (overrides: Record<string, unknown> = {}): unknown => ({
+    v: 1,
+    op: 'passkey-get',
+    rpId: 'example.com',
+    clientDataHash: hash,
+    allowCredentialIds: [b64([1, 2])],
+    userVerification: 'preferred',
+    ...overrides
+  })
+  const create = (overrides: Record<string, unknown> = {}): unknown => ({
+    v: 1,
+    op: 'passkey-create',
+    rpId: 'example.com',
+    clientDataHash: hash,
+    userName: 'alice',
+    userDisplayName: 'Alice',
+    userHandle: b64([3]),
+    excludeCredentialIds: [],
+    algorithms: [-7],
+    userVerification: 'required',
+    ...overrides
+  })
+
+  it('decodes base64url fields', () => {
+    expect(parse(get())).toEqual({
+      v: 1,
+      op: 'passkey-get',
+      rpId: 'example.com',
+      clientDataHash: Uint8Array.from(Buffer.alloc(32, 7)),
+      allowCredentialIds: [Uint8Array.from([1, 2])],
+      userVerification: 'preferred'
+    })
+    const withoutDisplayName = create() as Record<string, unknown>
+    delete withoutDisplayName.userDisplayName
+    expect(parse(withoutDisplayName)).toMatchObject({
+      op: 'passkey-create',
+      userHandle: Uint8Array.from([3]),
+      algorithms: [-7]
+    })
+    expect(parse(create({ algorithms: [-257] }))).toMatchObject({ algorithms: [-257] })
+  })
+
+  it('enforces the binary bounds and the 64-entry list cap', () => {
+    expect(parse(get({ clientDataHash: b64(Buffer.alloc(31)) }))).toBeNull()
+    expect(parse(get({ clientDataHash: `${hash}=` }))).toBeNull()
+    expect(parse(get({ clientDataHash: Buffer.alloc(32).toString('base64') + '+' }))).toBeNull()
+    expect(parse(get({ allowCredentialIds: [''] }))).toBeNull()
+    expect(parse(get({ allowCredentialIds: [b64(Buffer.alloc(1024))] }))).toBeNull()
+    expect(parse(get({ allowCredentialIds: [b64(Buffer.alloc(1023))] }))).not.toBeNull()
+    expect(parse(get({ allowCredentialIds: Array(65).fill(b64([1])) }))).toBeNull()
+    expect(parse(get({ allowCredentialIds: Array(64).fill(b64([1])) }))).not.toBeNull()
+    expect(parse(create({ userHandle: b64(Buffer.alloc(65)) }))).toBeNull()
+    expect(parse(create({ userHandle: '' }))).toBeNull()
+    expect(parse(create({ algorithms: Array(65).fill(-7) }))).toBeNull()
+    expect(parse(create({ algorithms: [-7.5] }))).toBeNull()
+  })
+
+  it('rejects unknown verification values, missing names and extra fields', () => {
+    expect(parse(get({ userVerification: 'always' }))).toBeNull()
+    expect(parse(get({ origin: 'https://example.com' }))).toBeNull()
+    expect(parse(create({ userName: '' }))).toBeNull()
+    expect(parse(create({ excludeCredentialIds: undefined }))).toBeNull()
+  })
+})
+
 describe('credential provider response encoding', () => {
+  it('encodes passkey results as unpadded base64url without clientDataJSON', () => {
+    const assertion = passkeyAssertionResponse({
+      type: 'public-key',
+      credentialId: Uint8Array.from([0xfb, 0xff]),
+      rawId: Uint8Array.from([0xfb, 0xff]),
+      authenticatorData: Uint8Array.from([1]),
+      signature: Uint8Array.from([2, 3]),
+      userHandle: null
+    })
+    expect(assertion).toEqual({
+      ok: true,
+      passkeyAssertion: {
+        credentialId: '-_8',
+        userHandle: '',
+        authenticatorData: 'AQ',
+        signature: 'AgM'
+      }
+    })
+    expect(
+      passkeyRegistrationResponse({
+        type: 'public-key',
+        credentialId: Uint8Array.from([1]),
+        rawId: Uint8Array.from([1]),
+        attestationObject: Uint8Array.from([4]),
+        authenticatorData: Uint8Array.from([5]),
+        publicKey: Uint8Array.from([6]),
+        publicKeyAlgorithm: -7,
+        alg: -7
+      })
+    ).toEqual({ ok: true, passkeyRegistration: { credentialId: 'AQ', attestationObject: 'BA' } })
+  })
+
   it('frames the versioned JSON body with a big-endian length', () => {
     const encoded = encodeCredentialProviderResponse({ ok: false, error: 'locked' })!
     expect(encoded.readUInt32BE(0)).toBe(encoded.length - 4)

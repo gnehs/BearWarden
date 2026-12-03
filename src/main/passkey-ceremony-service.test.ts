@@ -1,11 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { PasskeyIngressCreateSnapshot, PasskeyIngressGetSnapshot } from './passkey-ingress'
+import { bindAuthenticationServicesPasskeyRequest } from './credential-provider/passkey-binding'
+import type {
+  PasskeyIngressCreateSnapshot,
+  PasskeyIngressGetSnapshot,
+  PasskeyIngressTransportContext
+} from './passkey-ingress'
 import type {
   PasskeyApprovalResponse,
   PasskeyRendererSafePrompt
 } from './passkey-request-coordinator'
 import {
   PasskeyCeremonyService,
+  type PasskeyCeremonyCreateRequest,
+  type PasskeyCeremonyGetRequest,
   type PasskeyCeremonyRendererBridge,
   type PasskeyCeremonySettings,
   type PasskeyCeremonyVault
@@ -647,5 +654,148 @@ describe('PasskeyCeremonyService', () => {
     expect(harness.prompts[0]).not.toHaveProperty('clientDataJSON')
     expect(harness.prompts[0]).not.toHaveProperty('credentialId')
     expect(JSON.stringify(response)).not.toContain('must-never-escape')
+  })
+})
+
+describe('PasskeyCeremonyService AuthenticationServices requests', () => {
+  const clientDataHash = Uint8Array.from({ length: 32 }, (_, index) => index + 1)
+  const transport = (
+    signal: AbortSignal = new AbortController().signal
+  ): PasskeyIngressTransportContext => ({
+    provider: 'macos-authentication-services',
+    binding: 'connection-1',
+    epoch: 9,
+    signal
+  })
+  const systemGet = (
+    userVerification: 'required' | 'preferred' | 'discouraged',
+    signal?: AbortSignal
+  ): PasskeyCeremonyGetRequest =>
+    bindAuthenticationServicesPasskeyRequest(
+      {
+        v: 1,
+        op: 'passkey-get',
+        rpId: RP_ID,
+        clientDataHash,
+        allowCredentialIds: [CREDENTIAL_ID],
+        userVerification
+      },
+      transport(signal)
+    )
+  const systemCreate = (
+    userVerification: 'required' | 'preferred' | 'discouraged'
+  ): PasskeyCeremonyCreateRequest =>
+    bindAuthenticationServicesPasskeyRequest(
+      {
+        v: 1,
+        op: 'passkey-create',
+        rpId: RP_ID,
+        clientDataHash,
+        userName: 'alice',
+        userHandle: Uint8Array.from([0x75]),
+        excludeCredentialIds: [],
+        algorithms: [-8, -7],
+        userVerification
+      },
+      transport()
+    )
+  const touchIdApproval = async (
+    prompt: PasskeyRendererSafePrompt
+  ): Promise<PasskeyApprovalResponse> => ({
+    requestId: prompt.requestId,
+    approved: true,
+    selectedChoiceId: prompt.choices[0]!.id,
+    verificationMethod: 'touch-id'
+  })
+
+  it('signs the system clientDataHash after Touch ID and answers without clientDataJSON', async () => {
+    const harness = createHarness()
+    harness.setConsent(touchIdApproval)
+
+    const assertion = await harness.service.assert(systemGet('required'))
+
+    expect(harness.settings.verifyTouchIdOperation).toHaveBeenCalledWith('usePasskey')
+    expect(harness.vault.getPasskeyAssertion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rpId: RP_ID,
+        clientDataHash,
+        requireUserVerification: true,
+        userVerified: true
+      }),
+      expect.any(Function)
+    )
+    expect(assertion).toEqual({
+      type: 'public-key',
+      credentialId: CREDENTIAL_ID,
+      rawId: CREDENTIAL_ID,
+      authenticatorData: Uint8Array.from([11, 12]),
+      signature: Uint8Array.from([13, 14]),
+      userHandle: Uint8Array.from([0x75, 0x73, 0x65, 0x72])
+    })
+  })
+
+  it('registers on a login matching https://<rpId> with the RP ID as the RP name', async () => {
+    const harness = createHarness()
+    harness.setConsent(touchIdApproval)
+
+    const registration = await harness.service.register(systemCreate('required'))
+
+    expect(harness.vault.discoverPasskeyCreationTargets).toHaveBeenCalledWith({
+      rpId: RP_ID,
+      origin: ORIGIN
+    })
+    expect(harness.prompts[0]).toMatchObject({
+      kind: 'create',
+      rpName: RP_ID,
+      userName: 'alice',
+      userDisplayName: 'alice'
+    })
+    expect(harness.vault.createPasskey).toHaveBeenCalledWith(
+      expect.objectContaining({ discoverable: true, userVerified: true }),
+      expect.any(Function)
+    )
+    expect(registration).not.toHaveProperty('clientDataJSON')
+    expect(registration.attestationObject).toEqual(Uint8Array.from([5, 6]))
+  })
+
+  it('reports a declined dialog and failed Touch ID as distinct coordinator errors', async () => {
+    const declined = createHarness()
+    declined.setConsent(async (prompt) => ({ requestId: prompt.requestId, approved: false }))
+    await expect(declined.service.assert(systemGet('preferred'))).rejects.toMatchObject({
+      code: 'REQUEST_DENIED'
+    })
+
+    const failedTouchId = createHarness()
+    failedTouchId.setConsent(touchIdApproval)
+    vi.mocked(failedTouchId.settings.verifyTouchIdOperation).mockRejectedValueOnce(
+      new Error('cancelled')
+    )
+    await expect(failedTouchId.service.assert(systemGet('required'))).rejects.toMatchObject({
+      code: 'USER_VERIFICATION_FAILED'
+    })
+    expect(failedTouchId.vault.getPasskeyAssertion).not.toHaveBeenCalled()
+  })
+
+  it('closes the dialog when the connection aborts and when the vault locks', async () => {
+    const aborted = createHarness()
+    let dialogSignal: AbortSignal | undefined
+    aborted.setConsent((_prompt, signal) => {
+      dialogSignal = signal
+      return new Promise(() => undefined)
+    })
+    const connection = new AbortController()
+    const abortedRequest = aborted.service.assert(systemGet('preferred', connection.signal))
+    await vi.waitFor(() => expect(aborted.prompts).toHaveLength(1))
+    connection.abort()
+    await expect(abortedRequest).rejects.toMatchObject({ code: 'REQUEST_ABORTED' })
+    expect(dialogSignal?.aborted).toBe(true)
+
+    const locked = createHarness()
+    locked.setConsent(() => new Promise(() => undefined))
+    const lockedRequest = locked.service.register(systemCreate('preferred'))
+    await vi.waitFor(() => expect(locked.prompts).toHaveLength(1))
+    locked.service.onLocked()
+    await expect(lockedRequest).rejects.toMatchObject({ code: 'REQUEST_INVALIDATED' })
+    expect(locked.vault.createPasskey).not.toHaveBeenCalled()
   })
 })

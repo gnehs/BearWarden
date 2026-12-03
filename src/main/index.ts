@@ -77,7 +77,10 @@ import {
   credentialProviderSocketPath,
   loadCredentialProviderNative
 } from './credential-provider/native'
-import { CredentialProviderServer } from './credential-provider/server'
+import {
+  CredentialProviderServer,
+  PASSKEY_PROVIDER_REQUEST_TIMEOUT_MS
+} from './credential-provider/server'
 import { CredentialIdentitySync } from './credential-provider/identity-sync'
 import { prepareDevelopmentUserData } from './development-user-data'
 import icon from '../../resources/icon.png?asset'
@@ -1116,15 +1119,19 @@ if (hasSingleInstanceLock)
         return service.verifyMasterPassword(requestId, selectedChoiceId, masterPassword, signal)
       }
     })
-    passkeyCeremonyService = new PasskeyCeremonyService({
+    const ceremony = new PasskeyCeremonyService({
       vault,
       rendererBridge: passkeyRendererBridge,
       settings,
+      // The approval dialog stays open as long as the AutoFill extension waits for it.
+      requestTimeoutMs: PASSKEY_PROVIDER_REQUEST_TIMEOUT_MS,
+      // Also schedules the identity store rebuild, so a new passkey appears in system suggestions.
       onVaultMutation: () => {
         autoSync?.requestImmediate()
         notifyVaultChanged()
       }
     })
+    passkeyCeremonyService = ceremony
 
     if (process.platform === 'darwin') {
       const adapter = new MacOSAutofillAdapter()
@@ -1193,6 +1200,10 @@ if (hasSingleInstanceLock)
             // A fill bumps usageCount, which ranks the system suggestions.
             credentialIdentitySync?.schedule()
           }
+        },
+        passkeys: {
+          register: (request) => ceremony.register(request),
+          assert: (request) => ceremony.assert(request)
         },
         verifyPeer: (fd) =>
           credentialProviderNative.verifyPeer(fd, CREDENTIAL_PROVIDER_PEER_REQUIREMENT),

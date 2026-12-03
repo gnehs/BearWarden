@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { chmod, lstat, mkdir, unlink } from 'node:fs/promises'
 import { createServer, type Server, type Socket } from 'node:net'
 import { dirname } from 'node:path'
@@ -8,12 +9,28 @@ import type {
   AutofillDiscoveryResult,
   AutofillExecutionRequest
 } from '../autofill'
+import type {
+  PasskeyAssertion,
+  PasskeyCeremonyCreateRequest,
+  PasskeyCeremonyGetRequest,
+  PasskeyRegistration
+} from '../passkey-ceremony-service'
+import { PasskeyIngressError } from '../passkey-ingress'
+import { PasskeyRequestCoordinatorError } from '../passkey-request-coordinator'
 import { VaultError } from '../vault-errors'
+import {
+  AUTHENTICATION_SERVICES_PASSKEY_PROVIDER,
+  bindAuthenticationServicesPasskeyRequest
+} from './passkey-binding'
 import {
   CREDENTIAL_PROVIDER_MAX_LIST_ITEMS,
   CredentialProviderFrameDecoder,
   encodeCredentialProviderResponse,
   parseCredentialProviderRequest,
+  passkeyAssertionResponse,
+  passkeyRegistrationResponse,
+  type AuthenticationServicesPasskeyCreatePayload,
+  type AuthenticationServicesPasskeyGetPayload,
   type CredentialProviderErrorCode,
   type CredentialProviderListItem,
   type CredentialProviderRequest,
@@ -21,6 +38,8 @@ import {
 } from './protocol'
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
+/** The user picks and verifies in BearWarden's main window, so passkeys get longer. */
+export const PASSKEY_PROVIDER_REQUEST_TIMEOUT_MS = 180_000
 const DEFAULT_MAX_CONNECTIONS = 8
 
 export interface CredentialProviderVault {
@@ -32,14 +51,26 @@ export interface CredentialProviderVault {
   ): Promise<void>
 }
 
+/** The passkey ceremony, which shows the approval dialog and runs user verification. */
+export interface CredentialProviderPasskeys {
+  register(request: PasskeyCeremonyCreateRequest): Promise<PasskeyRegistration>
+  assert(request: PasskeyCeremonyGetRequest): Promise<PasskeyAssertion>
+}
+
+type PasskeyPayload =
+  AuthenticationServicesPasskeyGetPayload | AuthenticationServicesPasskeyCreatePayload
+
 export interface CredentialProviderServerOptions {
   readonly socketPath: string
   readonly vault: CredentialProviderVault
+  readonly passkeys: CredentialProviderPasskeys
   /** Checks the connected peer's UID and code signature; the requirement is bound by the caller. */
   readonly verifyPeer: (fd: number) => boolean
-  /** Brings the main window forward so the user can unlock for a waiting AutoFill list. */
+  /** Brings the main window forward so the user can unlock for a waiting AutoFill request. */
   readonly focusMainWindowForUnlock: () => void
+  /** Deadline for password requests. */
   readonly requestTimeoutMs?: number
+  readonly passkeyRequestTimeoutMs?: number
   readonly maxConnections?: number
 }
 
@@ -57,7 +88,38 @@ function isVaultErrorCode(error: unknown, code: VaultError['code']): boolean {
   return error instanceof VaultError && error.code === code
 }
 
+function isPasskeyPayload(request: CredentialProviderRequest): request is PasskeyPayload {
+  return request.op === 'passkey-get' || request.op === 'passkey-create'
+}
+
 function errorResponse(error: unknown): CredentialProviderResponse {
+  if (error instanceof PasskeyIngressError) {
+    switch (error.code) {
+      case 'UNSUPPORTED_OPTION':
+        return failure('unsupported')
+      case 'INVALID_TRANSPORT_CONTEXT':
+      case 'PEER_DISCONNECTED':
+        return failure('unavailable')
+      default:
+        return failure('invalid-request')
+    }
+  }
+  if (error instanceof PasskeyRequestCoordinatorError) {
+    switch (error.code) {
+      case 'REQUEST_DENIED':
+      case 'USER_VERIFICATION_FAILED':
+      case 'REQUEST_ABORTED':
+        return failure('cancelled')
+      case 'REQUEST_UNAVAILABLE':
+        // The ceremony found no passkey, or no login to add one to, for this RP ID.
+        return failure('not-found')
+      case 'INVALID_REQUEST':
+        return failure('invalid-request')
+      case 'REQUEST_EXPIRED':
+      case 'REQUEST_INVALIDATED':
+        return failure('unavailable')
+    }
+  }
   if (error instanceof VaultError) {
     switch (error.code) {
       case 'LOCKED':
@@ -98,6 +160,8 @@ export class CredentialProviderServer {
   /** Answers each in-flight exchange immediately; later results from the vault are dropped. */
   private readonly pending = new Set<(response: CredentialProviderResponse) => void>()
   private readonly sockets = new Set<Socket>()
+  /** The contract's server start epoch, shared by every connection this server accepts. */
+  private readonly epoch = Date.now()
 
   constructor(private readonly options: CredentialProviderServerOptions) {}
 
@@ -179,27 +243,31 @@ export class CredentialProviderServer {
     }
     this.sockets.add(socket)
 
+    // Aborted once the exchange is over, answered or not, so a passkey dialog never outlives it.
+    const connection = new AbortController()
     let answered = false
     const respond = (response: CredentialProviderResponse): void => {
       if (answered) return
       answered = true
       clearTimeout(deadline)
       this.pending.delete(respond)
+      connection.abort()
       socket.removeAllListeners('data')
+      socket.removeAllListeners('end')
       if (socket.destroyed) return
       const frame =
         encodeCredentialProviderResponse(response) ??
         encodeCredentialProviderResponse(failure('unavailable'))!
       socket.end(frame, () => socket.destroy())
     }
-    const deadline = setTimeout(
-      () => respond(failure('unavailable')),
-      this.options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS
-    )
+    const armDeadline = (timeoutMs: number): NodeJS.Timeout =>
+      setTimeout(() => respond(failure('unavailable')), timeoutMs)
+    let deadline = armDeadline(this.options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS)
     socket.once('close', () => {
       answered = true
       clearTimeout(deadline)
       this.pending.delete(respond)
+      connection.abort()
       this.sockets.delete(socket)
     })
     socket.once('end', () => respond(failure('invalid-request')))
@@ -219,23 +287,63 @@ export class CredentialProviderServer {
         respond(failure('invalid-request'))
         return
       }
+      if (isPasskeyPayload(request)) {
+        clearTimeout(deadline)
+        deadline = armDeadline(
+          this.options.passkeyRequestTimeoutMs ?? PASSKEY_PROVIDER_REQUEST_TIMEOUT_MS
+        )
+        // The extension closes its end when the system or the user cancels the request.
+        socket.once('end', () => {
+          connection.abort()
+          socket.destroy()
+        })
+      }
       this.pending.add(respond)
-      void this.handle(request).then(respond, () => respond(failure('unavailable')))
+      void this.handle(request, connection.signal).then(respond, () =>
+        respond(failure('unavailable'))
+      )
     })
   }
 
-  private async handle(request: CredentialProviderRequest): Promise<CredentialProviderResponse> {
+  private async handle(
+    request: CredentialProviderRequest,
+    signal: AbortSignal
+  ): Promise<CredentialProviderResponse> {
     try {
-      return request.op === 'list'
-        ? await this.list(request.targetUrls)
-        : await this.credential(request.itemId, request.targetUrls)
+      switch (request.op) {
+        case 'list':
+          return await this.list(request.targetUrls)
+        case 'credential':
+          return await this.credential(request.itemId, request.targetUrls)
+        case 'passkey-get':
+        case 'passkey-create':
+          return await this.passkey(request, signal)
+      }
     } catch (error) {
       const response = errorResponse(error)
-      if (request.op === 'list' && !response.ok && response.error === 'locked') {
+      if (request.op !== 'credential' && !response.ok && response.error === 'locked') {
         this.options.focusMainWindowForUnlock()
       }
       return response
     }
+  }
+
+  private async passkey(
+    request: PasskeyPayload,
+    signal: AbortSignal
+  ): Promise<CredentialProviderResponse> {
+    const transport = {
+      provider: AUTHENTICATION_SERVICES_PASSKEY_PROVIDER,
+      binding: randomUUID(),
+      epoch: this.epoch,
+      signal
+    }
+    if (request.op === 'passkey-create') {
+      const ceremony = bindAuthenticationServicesPasskeyRequest(request, transport)
+      return passkeyRegistrationResponse(await this.options.passkeys.register(ceremony))
+    }
+    const ceremony = bindAuthenticationServicesPasskeyRequest(request, transport)
+    return passkeyAssertionResponse(await this.options.passkeys.assert(ceremony))
   }
 
   /** A malformed URL only means this service matches nothing; other errors fail the request. */
