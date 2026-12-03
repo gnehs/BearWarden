@@ -139,6 +139,7 @@ interface HarnessOptions {
   didPersistCounter?: boolean
   choiceIds?: string[]
   onVaultMutation?: () => void
+  touchIdAvailable?: boolean
 }
 
 function createHarness(options: HarnessOptions = {}): {
@@ -236,7 +237,10 @@ function createHarness(options: HarnessOptions = {}): {
     settings,
     createChoiceId: () => choiceIds[choiceIndex++] ?? `opaque-choice-${choiceIndex}`,
     requestId: () => `request-${choiceIndex}`,
-    onVaultMutation: options.onVaultMutation
+    onVaultMutation: options.onVaultMutation,
+    ...(options.touchIdAvailable === undefined
+      ? {}
+      : { touchIdVerificationAvailable: async () => options.touchIdAvailable === true })
   })
   return {
     service,
@@ -774,6 +778,69 @@ describe('PasskeyCeremonyService AuthenticationServices requests', () => {
       code: 'USER_VERIFICATION_FAILED'
     })
     expect(failedTouchId.vault.getPasskeyAssertion).not.toHaveBeenCalled()
+  })
+
+  it('goes straight to Touch ID without the dialog for a single unprotected preselected choice', async () => {
+    const assertion = createHarness({ touchIdAvailable: true })
+    await assertion.service.assert(systemGet('required'))
+    expect(assertion.prompts).toHaveLength(0)
+    expect(assertion.bridge.requestConsent).not.toHaveBeenCalled()
+    expect(assertion.settings.verifyTouchIdOperation).toHaveBeenCalledWith('usePasskey')
+    expect(assertion.vault.getPasskeyAssertion).toHaveBeenCalledWith(
+      expect.objectContaining({ userVerified: true }),
+      expect.any(Function)
+    )
+
+    const registration = createHarness({ touchIdAvailable: true })
+    await registration.service.register(systemCreate('preferred'))
+    expect(registration.bridge.requestConsent).not.toHaveBeenCalled()
+    expect(registration.settings.verifyTouchIdOperation).toHaveBeenCalledWith('createPasskey')
+  })
+
+  it('skips verification entirely when the site discourages it', async () => {
+    const harness = createHarness({ touchIdAvailable: true })
+    await harness.service.assert(systemGet('discouraged'))
+    expect(harness.bridge.requestConsent).not.toHaveBeenCalled()
+    expect(harness.settings.verifyTouchIdOperation).not.toHaveBeenCalled()
+    expect(harness.vault.getPasskeyAssertion).toHaveBeenCalledWith(
+      expect.objectContaining({ userVerified: false }),
+      expect.any(Function)
+    )
+  })
+
+  it('keeps the dialog for ambiguous, protected, or Touch ID-less preselected requests', async () => {
+    const ambiguous = createHarness({
+      touchIdAvailable: true,
+      targets: [
+        target({ itemId: ITEM_ID }),
+        target({ itemId: '10000000-0000-4000-8000-000000000002', itemName: 'Second login' })
+      ]
+    })
+    ambiguous.setConsent(touchIdApproval)
+    await ambiguous.service.register(systemCreate('required'))
+    expect(ambiguous.prompts).toHaveLength(1)
+
+    const protectedItem = createHarness({
+      touchIdAvailable: true,
+      credentials: [candidate({ reprompt: 1 })]
+    })
+    protectedItem.setConsent(async (prompt) => ({ requestId: prompt.requestId, approved: false }))
+    await expect(protectedItem.service.assert(systemGet('required'))).rejects.toMatchObject({
+      code: 'REQUEST_DENIED'
+    })
+    expect(protectedItem.prompts).toHaveLength(1)
+
+    const noTouchId = createHarness({ touchIdAvailable: false })
+    noTouchId.setConsent(touchIdApproval)
+    await noTouchId.service.assert(systemGet('required'))
+    expect(noTouchId.prompts).toHaveLength(1)
+  })
+
+  it('never skips the dialog for browser WebAuthn ingress', async () => {
+    const harness = createHarness({ touchIdAvailable: true })
+    harness.setConsent(touchIdApproval)
+    await harness.service.get(getSnapshot('required'))
+    expect(harness.prompts).toHaveLength(1)
   })
 
   it('closes the dialog when the connection aborts and when the vault locks', async () => {

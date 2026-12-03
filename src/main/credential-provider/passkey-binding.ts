@@ -97,7 +97,8 @@ export function bindAuthenticationServicesPasskeyRequest(
     challenge: clientDataHash,
     origin,
     rpId,
-    userVerification: payload.userVerification
+    userVerification: payload.userVerification,
+    consent: 'preselected' as const
   }
 
   if (payload.op === 'passkey-get') {

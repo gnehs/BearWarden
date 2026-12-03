@@ -8,6 +8,7 @@ import type {
 import {
   PasskeyRequestCoordinator,
   PasskeyRequestCoordinatorError,
+  type PasskeyApprovalResponse,
   type PasskeyExecutionContext,
   type PasskeyRendererSafePrompt,
   type PasskeyVerificationRequest
@@ -71,6 +72,8 @@ export interface PasskeyCeremonyServiceOptions {
   requestId?: () => string
   now?: () => number
   requestTimeoutMs?: number
+  /** Whether Touch ID can verify a preselected request without the approval dialog. */
+  touchIdVerificationAvailable?: () => Promise<boolean>
 }
 
 interface PasskeyCeremonyRequestBase {
@@ -85,6 +88,11 @@ interface PasskeyCeremonyRequestBase {
   readonly origin: string
   readonly rpId: string
   readonly userVerification: PasskeyIngressUserVerification
+  /**
+   * `preselected`: the OS already showed the user which account this is, so an unambiguous,
+   * unprotected choice goes straight to Touch ID instead of the BearWarden approval dialog.
+   */
+  readonly consent: 'prompt' | 'preselected'
 }
 
 export interface PasskeyCeremonyCreateRequest extends PasskeyCeremonyRequestBase {
@@ -159,6 +167,7 @@ interface RequestState {
   readonly generation: number
   readonly peerBinding: string
   readonly choices: ReadonlyMap<string, ChoiceMapping>
+  readonly consent: PasskeyCeremonyRequest['consent']
   requestId: string | undefined
   coordinatorSignal: AbortSignal | undefined
   cleaned: boolean
@@ -235,6 +244,7 @@ function createRequestFromIngress(
     origin: snapshot.origin,
     rpId: snapshot.rpId,
     userVerification: snapshot.options.authenticatorSelection.userVerification,
+    consent: 'prompt',
     rpName: snapshot.options.rp.name,
     user: snapshot.options.user,
     discoverable: snapshot.discoverable,
@@ -253,6 +263,7 @@ function getRequestFromIngress(snapshot: PasskeyIngressGetSnapshot): PasskeyCere
     origin: snapshot.origin,
     rpId: snapshot.rpId,
     userVerification: snapshot.options.userVerification,
+    consent: 'prompt',
     allowCredentialIds: snapshot.options.allowCredentials.map((entry) => entry.id)
   }
 }
@@ -543,6 +554,7 @@ export class PasskeyCeremonyService {
       generation,
       peerBinding: peerBinding(snapshot.peer),
       choices,
+      consent: snapshot.consent,
       requestId: undefined,
       coordinatorSignal: undefined,
       cleaned: false
@@ -576,7 +588,31 @@ export class PasskeyCeremonyService {
     state.requestId = prompt.requestId
     state.coordinatorSignal = signal
     this.requests.set(prompt.requestId, state)
-    return this.options.rendererBridge.requestConsent(prompt, signal)
+    const preselected = await this.preselectedApproval(state, prompt)
+    assertNotAborted(signal)
+    return preselected ?? this.options.rendererBridge.requestConsent(prompt, signal)
+  }
+
+  /** The approval the OS selection already stands for, or undefined when the dialog must ask. */
+  private async preselectedApproval(
+    state: RequestState,
+    prompt: PasskeyRendererSafePrompt
+  ): Promise<PasskeyApprovalResponse | undefined> {
+    const [choice, ...others] = prompt.choices
+    if (
+      state.consent !== 'preselected' ||
+      !choice ||
+      others.length > 0 ||
+      choice.requiresReprompt
+    ) {
+      return undefined
+    }
+    const approval = { requestId: prompt.requestId, approved: true, selectedChoiceId: choice.id }
+    if (prompt.userVerification === 'discouraged') {
+      return { ...approval, verificationMethod: 'none' }
+    }
+    const touchIdAvailable = await this.options.touchIdVerificationAvailable?.().catch(() => false)
+    return touchIdAvailable === true ? { ...approval, verificationMethod: 'touch-id' } : undefined
   }
 
   private async verifyUser(

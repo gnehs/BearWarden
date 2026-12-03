@@ -1125,6 +1125,10 @@ if (hasSingleInstanceLock)
       settings,
       // The approval dialog stays open as long as the AutoFill extension waits for it.
       requestTimeoutMs: PASSKEY_PROVIDER_REQUEST_TIMEOUT_MS,
+      touchIdVerificationAvailable: async () => {
+        const current = await settings?.get().catch(() => undefined)
+        return Boolean(current?.touchIdAvailable && current.touchIdEnabled)
+      },
       // Also schedules the identity store rebuild, so a new passkey appears in system suggestions.
       onVaultMutation: () => {
         autoSync?.requestImmediate()
