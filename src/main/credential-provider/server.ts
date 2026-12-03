@@ -312,16 +312,20 @@ export class CredentialProviderServer {
     try {
       switch (request.op) {
         case 'list':
-          return await this.list(request.targetUrls)
+        case 'one-time-code-list':
+          return await this.list(request.targetUrls, request.op === 'one-time-code-list')
         case 'credential':
-          return await this.credential(request.itemId, request.targetUrls)
+        case 'one-time-code':
+          return await this.credential(request.itemId, request.targetUrls, request.op)
         case 'passkey-get':
         case 'passkey-create':
           return await this.passkey(request, signal)
       }
     } catch (error) {
       const response = errorResponse(error)
-      if (request.op !== 'credential' && !response.ok && response.error === 'locked') {
+      // A fill for a chosen item runs without UI, so only list and passkey requests raise the window.
+      const fillsChosenItem = request.op === 'credential' || request.op === 'one-time-code'
+      if (!fillsChosenItem && !response.ok && response.error === 'locked') {
         this.options.focusMainWindowForUnlock()
       }
       return response
@@ -356,13 +360,16 @@ export class CredentialProviderServer {
     }
   }
 
-  private async list(targetUrls: readonly string[]): Promise<CredentialProviderResponse> {
+  private async list(
+    targetUrls: readonly string[],
+    oneTimeCodesOnly: boolean
+  ): Promise<CredentialProviderResponse> {
     const items = new Map<string, CredentialProviderListItem>()
     for (const targetUrl of targetUrls) {
       const discovery = await this.discover(targetUrl)
       for (const candidate of discovery?.candidates ?? []) {
         if (items.size >= CREDENTIAL_PROVIDER_MAX_LIST_ITEMS) break
-        if (items.has(candidate.id)) continue
+        if (items.has(candidate.id) || (oneTimeCodesOnly && !candidate.hasTotp)) continue
         items.set(candidate.id, {
           id: candidate.id,
           name: candidate.name,
@@ -376,12 +383,14 @@ export class CredentialProviderServer {
 
   private async credential(
     itemId: string,
-    targetUrls: readonly string[]
+    targetUrls: readonly string[],
+    op: 'credential' | 'one-time-code'
   ): Promise<CredentialProviderResponse> {
     for (const targetUrl of targetUrls) {
       const discovery = await this.discover(targetUrl)
       const candidate = discovery?.candidates.find(({ id }) => id === itemId)
       if (!discovery || !candidate) continue
+      if (op === 'one-time-code' && !candidate.hasTotp) return failure('not-found')
       const captured: { credentials?: AutofillCredentials } = {}
       await this.options.vault.performAutofill(
         {
@@ -397,8 +406,9 @@ export class CredentialProviderServer {
         }
       )
       if (!captured.credentials) return failure('unavailable')
-      const { username, password } = captured.credentials
-      return { ok: true, credential: { username, password } }
+      const { username, password, totp } = captured.credentials
+      if (op === 'credential') return { ok: true, credential: { username, password } }
+      return totp === null ? failure('unavailable') : { ok: true, oneTimeCode: { code: totp } }
     }
     return failure('not-found')
   }

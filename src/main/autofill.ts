@@ -8,6 +8,8 @@ export interface AutofillCandidate {
   readonly hostname: string
   readonly reprompt: VaultReprompt
   readonly updatedAt: string
+  /** The login stores a TOTP secret, so it can supply a one-time code. */
+  readonly hasTotp: boolean
 }
 
 export interface AutofillDiscoveryResult {
@@ -20,6 +22,8 @@ export interface AutofillDiscoveryResult {
 export interface AutofillCredentials {
   readonly username: string
   readonly password: string
+  /** The current TOTP code, or `null` when the login has no usable TOTP secret. */
+  readonly totp: string | null
 }
 
 export interface AutofillExecutionRequest {
@@ -52,6 +56,16 @@ export type CredentialProviderIdentity =
       /** The login item id. */
       readonly recordIdentifier: string
       /** Larger is preferred: the item's usage count. */
+      readonly rank: number
+    }
+  | {
+      readonly kind: 'one-time-code'
+      readonly type: 'domain' | 'url'
+      readonly identifier: string
+      /** Shown in the system suggestion: the username, or the item name without one. */
+      readonly label: string
+      /** The login item id. */
+      readonly recordIdentifier: string
       readonly rank: number
     }
   | {

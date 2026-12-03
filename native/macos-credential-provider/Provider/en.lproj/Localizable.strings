@@ -23,3 +23,7 @@
 "error.passkeyNotFound" = "This passkey is no longer available.";
 "error.passkeyLoginMissing" = "Save a login for this website in BearWarden first, then try again.";
 "error.passkeyUnsupported" = "BearWarden doesn't support the passkey type this website requested.";
+/* One-time code picker title; %@ is the website host or domain. */
+"title.chooseOneTimeCode" = "Choose a verification code for %@";
+"status.emptyOneTimeCodes" = "No saved logins for this website have a verification code.";
+"error.oneTimeCodeGeneric" = "BearWarden can't provide verification codes right now.";

@@ -4,12 +4,14 @@ import AuthenticationServices
 private enum ProviderOperation {
     case list(services: [ServiceIdentifier])
     case credential(itemID: String, services: [ServiceIdentifier])
+    case oneTimeCodeList(services: [ServiceIdentifier])
+    case oneTimeCode(itemID: String, services: [ServiceIdentifier])
     case passkeyAssertion(PasskeyAssertionRequest)
     case passkeyRegistration(PasskeyRegistrationRequest)
 
     var pendingScreen: PickerScreen {
         switch self {
-        case .list, .credential: .loading
+        case .list, .credential, .oneTimeCodeList, .oneTimeCode: .loading
         case .passkeyAssertion, .passkeyRegistration: .awaitingConfirmation
         }
     }
@@ -38,6 +40,12 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
         pickerView.setTitle(for: serviceIdentifiers.first)
         start(.list(services: ServiceIdentifier.requestable(serviceIdentifiers)), retryable: true)
+    }
+
+    @available(macOS 15.0, *)
+    override func prepareOneTimeCodeCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
+        pickerView.setTitle(for: serviceIdentifiers.first, oneTimeCode: true)
+        start(.oneTimeCodeList(services: ServiceIdentifier.requestable(serviceIdentifiers)), retryable: true)
     }
 
     override func prepareCredentialList(
@@ -100,14 +108,22 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             cancel(.userInteractionRequired)
             return
         }
-        guard let client, case let .credential(itemID, services) = Self.credentialOperation(for: credentialRequest) else {
+        guard let client, let operation = Self.credentialOperation(for: credentialRequest) else {
             cancel(.credentialIdentityNotFound)
             return
         }
         activeTask = Task { [weak self] in
             do throws(ProviderFailure) {
-                let credential = try await client.credential(itemID: itemID, services: services)
-                self?.complete(with: credential)
+                switch operation {
+                case let .credential(itemID, services):
+                    let credential = try await client.credential(itemID: itemID, services: services)
+                    self?.complete(with: credential)
+                case let .oneTimeCode(itemID, services):
+                    let code = try await client.oneTimeCode(itemID: itemID, services: services)
+                    self?.complete(withOneTimeCode: code)
+                default:
+                    self?.cancel(.credentialIdentityNotFound)
+                }
             } catch {
                 switch error {
                 case .server(.notFound):
@@ -123,11 +139,19 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         }
     }
 
+    /// A password or one-time code request for one identity the system already chose.
     private static func credentialOperation(for request: any ASCredentialRequest) -> ProviderOperation? {
-        guard let identity = request.credentialIdentity as? ASPasswordCredentialIdentity,
-              let itemID = identity.recordIdentifier,
-              let service = ServiceIdentifier(identity.serviceIdentifier) else { return nil }
-        return .credential(itemID: itemID, services: [service])
+        if let identity = request.credentialIdentity as? ASPasswordCredentialIdentity {
+            guard let itemID = identity.recordIdentifier,
+                  let service = ServiceIdentifier(identity.serviceIdentifier) else { return nil }
+            return .credential(itemID: itemID, services: [service])
+        }
+        if #available(macOS 15.0, *), let identity = request.credentialIdentity as? ASOneTimeCodeCredentialIdentity {
+            guard let itemID = identity.recordIdentifier,
+                  let service = ServiceIdentifier(identity.serviceIdentifier) else { return nil }
+            return .oneTimeCode(itemID: itemID, services: [service])
+        }
+        return nil
     }
 
     private static func excludedCredentialIDs(of request: ASPasskeyCredentialRequest) -> [Data] {
@@ -141,8 +165,14 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
 
     private func choose(_ item: ListedItem) {
-        guard case let .list(services) = retryOperation else { return }
-        start(.credential(itemID: item.id, services: services), retryable: false)
+        switch retryOperation {
+        case let .list(services):
+            start(.credential(itemID: item.id, services: services), retryable: false)
+        case let .oneTimeCodeList(services):
+            start(.oneTimeCode(itemID: item.id, services: services), retryable: false)
+        default:
+            return
+        }
     }
 
     private func openBearWarden() {
@@ -203,6 +233,15 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                 guard !Task.isCancelled else { return nil }
                 complete(with: credential)
                 return nil
+            case let .oneTimeCodeList(services):
+                guard !services.isEmpty else { return .emptyOneTimeCodes }
+                let items = try await client.oneTimeCodeList(services)
+                return items.isEmpty ? .emptyOneTimeCodes : .items(items)
+            case let .oneTimeCode(itemID, services):
+                let code = try await client.oneTimeCode(itemID: itemID, services: services)
+                guard !Task.isCancelled else { return nil }
+                complete(withOneTimeCode: code)
+                return nil
             case let .passkeyAssertion(request):
                 let assertion = try await client.passkeyAssertion(request)
                 guard !Task.isCancelled else { return nil }
@@ -229,6 +268,16 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             withSelectedCredential: ASPasswordCredential(user: credential.username, password: credential.password),
             completionHandler: nil
         )
+    }
+
+    private func complete(withOneTimeCode code: String) {
+        guard #available(macOS 15.0, *) else {
+            cancel(.failed)
+            return
+        }
+        guard !isFinished else { return }
+        isFinished = true
+        extensionContext.completeOneTimeCodeRequest(using: ASOneTimeCodeCredential(code: code), completionHandler: nil)
     }
 
     private func complete(_ request: PasskeyAssertionRequest, with assertion: PasskeyAssertion) {
@@ -277,10 +326,12 @@ private extension PickerScreen {
         case (.server(.repromptRequired), _): self = .failed(.repromptRequired)
         case (.timedOut, _): self = .failed(.timedOut)
         case (.server(.unsupported), _): self = .failed(.passkeyUnsupported)
-        case (.server(.notFound), .list), (.server(.notFound), .credential): self = .failed(.notFound)
+        case (.server(.notFound), .list), (.server(.notFound), .credential),
+             (.server(.notFound), .oneTimeCodeList), (.server(.notFound), .oneTimeCode): self = .failed(.notFound)
         case (.server(.notFound), .passkeyAssertion): self = .failed(.passkeyNotFound)
         case (.server(.notFound), .passkeyRegistration): self = .failed(.passkeyLoginMissing)
         case (_, .list), (_, .credential): self = .failed(.generic)
+        case (_, .oneTimeCodeList), (_, .oneTimeCode): self = .failed(.oneTimeCodeGeneric)
         case (_, .passkeyAssertion), (_, .passkeyRegistration): self = .failed(.passkeyGeneric)
         }
     }

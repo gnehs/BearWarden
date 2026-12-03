@@ -89,7 +89,7 @@ macOS AuthenticationServices provider 已上線（密碼 v1、通行密鑰 v2，
 - [x] challenge、credential ID、user handle、私鑰、assertion 與 capability 不得進一般 renderer。
 - [x] 若無法可靠驗證 transport caller，維持不實作，不以一般 IPC 或 localhost listener 降低安全邊界。
 - [ ] 系統註冊通行密鑰時，沒有網址相符的登入項目可直接新建項目。
-- [ ] 系統自動填寫提供驗證碼（macOS 15 `ProvidesOneTimeCodes`）。
+- [x] 系統自動填寫提供驗證碼（macOS 15 `ProvidesOneTimeCodes`）。
 - [ ] 確認 bundle ID 改為 `net.gnehs.bearwarden` 後，舊版自動更新能否接上新版。
 - [ ] 加入真實瀏覽器／OS、Bitwarden／Vaultwarden 與多帳號 lock/unlock fixture。
 - [ ] 建議分拆 commits：transport trust boundary、lifecycle integration、provider packaging、live fixtures。

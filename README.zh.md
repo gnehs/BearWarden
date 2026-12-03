@@ -39,7 +39,7 @@ brew install --cask gnehs/tap/bearwarden
 - 資料夾的新增、重新命名、排序與刪除
 - 拖放登入項目到資料夾，以及鍵盤可操作的移動選單
 - 全域搜尋、收藏、使用頻率、最近使用與最近修改排序
-- macOS 系統自動填寫來源（簽章版、macOS 14 以上）：在「系統設定 → 一般 → 自動填寫與密碼」啟用 BearWarden 後，可在 Safari 與原生 App 填入密碼，並在 Safari 與 Chrome 建立和使用通行密鑰；在系統視窗選好的通行密鑰會直接進入 Touch ID 驗證。
+- macOS 系統自動填寫來源（簽章版、macOS 14 以上）：在「系統設定 → 一般 → 自動填寫與密碼」啟用 BearWarden 後，可在 Safari 與原生 App 填入密碼，並在 Safari 與 Chrome 建立和使用通行密鑰；在系統視窗選好的通行密鑰會直接進入 Touch ID 驗證。macOS 15 以上，系統也會在驗證碼欄位提供登入項目的 TOTP 驗證碼。
 - macOS 實驗性 `Ctrl+\\` 跨瀏覽器自動填入：以使用者授權的 Accessibility 讀取 Safari、Chrome、Edge、Arc、Brave、Vivaldi、Opera 或 Firefox 目前網址，單筆直接填入、多筆顯示鍵盤可操作的快速選擇器；填入前會重驗瀏覽器簽章、網址、欄位位置與密碼欄語意，無固定官方簽章的 Chromium 社群 build 不在支援範圍
 - 密碼預設遮蔽、明確揭露、複製及開啟網站
 - 產生 Bitwarden 相容的一次性驗證碼，支援 Base32、`otpauth://` 自訂演算法／位數／週期與 Steam Guard；無效或未來格式仍可原樣同步

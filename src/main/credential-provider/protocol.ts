@@ -64,12 +64,24 @@ const passkeyCreateSchema = z.strictObject({
   algorithms: z.array(z.number().int()).max(CREDENTIAL_PROVIDER_MAX_PASSKEY_LIST)
 })
 
+const itemIdSchema = z.string().regex(UUID_PATTERN)
 const requestSchema = z.discriminatedUnion('op', [
   z.strictObject({ v: z.literal(1), op: z.literal('list'), services: servicesSchema }),
   z.strictObject({
     v: z.literal(1),
     op: z.literal('credential'),
-    itemId: z.string().regex(UUID_PATTERN),
+    itemId: itemIdSchema,
+    services: servicesSchema
+  }),
+  z.strictObject({
+    v: z.literal(1),
+    op: z.literal('one-time-code-list'),
+    services: servicesSchema
+  }),
+  z.strictObject({
+    v: z.literal(1),
+    op: z.literal('one-time-code'),
+    itemId: itemIdSchema,
     services: servicesSchema
   }),
   passkeyGetSchema,
@@ -88,8 +100,12 @@ type ServiceIdentifier = z.infer<typeof serviceIdentifierSchema>
  * Services that cannot name a web page are dropped, so `targetUrls` may be empty.
  */
 export type CredentialProviderRequest =
-  | { readonly op: 'list'; readonly targetUrls: readonly string[] }
-  | { readonly op: 'credential'; readonly itemId: string; readonly targetUrls: readonly string[] }
+  | { readonly op: 'list' | 'one-time-code-list'; readonly targetUrls: readonly string[] }
+  | {
+      readonly op: 'credential' | 'one-time-code'
+      readonly itemId: string
+      readonly targetUrls: readonly string[]
+    }
   | AuthenticationServicesPasskeyGetPayload
   | AuthenticationServicesPasskeyCreatePayload
 
@@ -116,6 +132,7 @@ export type CredentialProviderResponse =
       readonly ok: true
       readonly credential: { readonly username: string; readonly password: string }
     }
+  | { readonly ok: true; readonly oneTimeCode: { readonly code: string } }
   | {
       readonly ok: true
       readonly passkeyAssertion: {
@@ -206,9 +223,9 @@ export function parseCredentialProviderRequest(
       })
     )
   ]
-  return result.data.op === 'list'
-    ? { op: 'list', targetUrls }
-    : { op: 'credential', itemId: result.data.itemId, targetUrls }
+  return 'itemId' in result.data
+    ? { op: result.data.op, itemId: result.data.itemId, targetUrls }
+    : { op: result.data.op, targetUrls }
 }
 
 /** Frames a response, or returns `null` when it would exceed the response cap. */

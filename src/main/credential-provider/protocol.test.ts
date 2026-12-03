@@ -82,6 +82,21 @@ describe('credential provider request parsing', () => {
     ).toEqual({ op: 'credential', itemId: ITEM_ID, targetUrls: ['https://example.com/'] })
   })
 
+  it('parses one-time code requests like their password counterparts', () => {
+    const services = [{ type: 'domain', identifier: 'example.com' }]
+    expect(parse({ v: 1, op: 'one-time-code-list', services })).toEqual({
+      op: 'one-time-code-list',
+      targetUrls: ['https://example.com/']
+    })
+    expect(parse({ v: 1, op: 'one-time-code', itemId: ITEM_ID, services })).toEqual({
+      op: 'one-time-code',
+      itemId: ITEM_ID,
+      targetUrls: ['https://example.com/']
+    })
+    expect(parse({ v: 1, op: 'one-time-code', itemId: 'not-a-uuid', services })).toBeNull()
+    expect(parse({ v: 1, op: 'one-time-code-list', itemId: ITEM_ID, services })).toBeNull()
+  })
+
   it('drops domains that smuggle a path, credentials or query', () => {
     for (const identifier of ['example.com/path', 'user@example.com', 'example.com?x', '']) {
       expect(serviceIdentifierToUrl({ type: 'domain', identifier })).toBeNull()

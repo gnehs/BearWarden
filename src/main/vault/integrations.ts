@@ -27,6 +27,7 @@ import type { StoredPasskeyCredential } from '../passkey'
 import type { StoredLogin } from './types'
 import { assertUuid } from './parse-primitives'
 import { toView, compareText } from './views'
+import { generateTotp } from '../totp'
 import {
   normalizePasskeyRpId,
   normalizePasskeyCredentialId,
@@ -92,6 +93,16 @@ function passwordProviderService(loginUri: VaultLoginUri): PasswordProviderServi
     case 4:
     case 5:
       return null
+  }
+}
+
+/** A malformed stored secret has no code to offer; the password still fills. */
+function currentTotpCode(secret: string, now: Date): string | null {
+  if (!secret) return null
+  try {
+    return generateTotp(secret, now).code
+  } catch {
+    return null
   }
 }
 
@@ -269,7 +280,8 @@ export class VaultIntegrations {
             username: login.reprompt === 1 ? '' : login.username,
             hostname,
             reprompt: login.reprompt,
-            updatedAt: login.updatedAt
+            updatedAt: login.updatedAt,
+            hasTotp: login.totp.length > 0
           }
         ]
       })
@@ -337,7 +349,11 @@ export class VaultIntegrations {
 
       authorize([login.id])
       const generation = this.core.generation
-      await consume({ username: login.username, password: login.password })
+      await consume({
+        username: login.username,
+        password: login.password,
+        totp: currentTotpCode(login.totp, this.core.now())
+      })
       if (generation !== this.core.generation) throw new VaultError('LOCKED')
 
       const next = cloneData(current)
@@ -382,6 +398,15 @@ export class VaultIntegrations {
             recordIdentifier: login.id,
             rank: login.usageCount
           })
+          if (login.totp) {
+            identities.push({
+              kind: 'one-time-code',
+              ...service,
+              label: login.username || login.name,
+              recordIdentifier: login.id,
+              rank: login.usageCount
+            })
+          }
         }
         for (const passkey of login.passkeys) {
           const identity = passkeyProviderIdentity(login, passkey)

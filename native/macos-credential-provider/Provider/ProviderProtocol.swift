@@ -91,13 +91,15 @@ struct PasskeyRegistrationRequest: Sendable {
 enum ProviderRequest: Encodable, Sendable {
     case list(services: [ServiceIdentifier])
     case credential(itemID: String, services: [ServiceIdentifier])
+    case oneTimeCodeList(services: [ServiceIdentifier])
+    case oneTimeCode(itemID: String, services: [ServiceIdentifier])
     case passkeyGet(PasskeyAssertionRequest)
     case passkeyCreate(PasskeyRegistrationRequest)
 
     /// Passkey requests wait for the user to approve and verify in BearWarden.
     var timeoutSeconds: Int {
         switch self {
-        case .list, .credential: 30
+        case .list, .credential, .oneTimeCodeList, .oneTimeCode: 30
         case .passkeyGet, .passkeyCreate: 180
         }
     }
@@ -116,6 +118,13 @@ enum ProviderRequest: Encodable, Sendable {
             try container.encode(services, forKey: .services)
         case let .credential(itemID, services):
             try container.encode("credential", forKey: .op)
+            try container.encode(itemID, forKey: .itemId)
+            try container.encode(services, forKey: .services)
+        case let .oneTimeCodeList(services):
+            try container.encode("one-time-code-list", forKey: .op)
+            try container.encode(services, forKey: .services)
+        case let .oneTimeCode(itemID, services):
+            try container.encode("one-time-code", forKey: .op)
             try container.encode(itemID, forKey: .itemId)
             try container.encode(services, forKey: .services)
         case let .passkeyGet(request):
@@ -221,6 +230,14 @@ struct CredentialPayload: Decodable, Sendable {
     let credential: ProvidedCredential
 }
 
+struct OneTimeCodePayload: Decodable, Sendable {
+    struct Code: Decodable, Sendable {
+        let code: String
+    }
+
+    let oneTimeCode: Code
+}
+
 struct PasskeyAssertionPayload: Decodable, Sendable {
     let passkeyAssertion: PasskeyAssertion
 }
@@ -269,6 +286,14 @@ struct ProviderClient: Sendable {
 
     func credential(itemID: String, services: [ServiceIdentifier]) async throws(ProviderFailure) -> ProvidedCredential {
         try await send(.credential(itemID: itemID, services: services), expecting: CredentialPayload.self).credential
+    }
+
+    func oneTimeCodeList(_ services: [ServiceIdentifier]) async throws(ProviderFailure) -> [ListedItem] {
+        try await send(.oneTimeCodeList(services: services), expecting: ListPayload.self).items
+    }
+
+    func oneTimeCode(itemID: String, services: [ServiceIdentifier]) async throws(ProviderFailure) -> String {
+        try await send(.oneTimeCode(itemID: itemID, services: services), expecting: OneTimeCodePayload.self).oneTimeCode.code
     }
 
     func passkeyAssertion(_ request: PasskeyAssertionRequest) async throws(ProviderFailure) -> PasskeyAssertion {

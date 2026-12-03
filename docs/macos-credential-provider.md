@@ -16,10 +16,11 @@ Vaultwarden 不需要新增 provider API。網站 Passkey 仍是 Bitwarden ciphe
   `com.apple.developer.authentication-services.autofill-credential-provider` entitlement。
 - Extension point 是 `com.apple.authentication-services-credential-provider-ui`，controller 繼承
   `ASCredentialProviderViewController`。
-- `Info.plist` 的 `ASCredentialProviderExtensionCapabilities` 啟用 `ProvidesPasswords` 與
-  `ProvidesPasskeys`。
+- `Info.plist` 的 `ASCredentialProviderExtensionCapabilities` 啟用 `ProvidesPasswords`、
+  `ProvidesPasskeys` 與 `ProvidesOneTimeCodes`。
 - 密碼 provider 可從 macOS 11 起使用；第三方 Passkey identity、registration 與 assertion API
-  需要 macOS 14，因此 BearWarden Passkey Provider 的 deployment target 設為 macOS 14。
+  需要 macOS 14，因此 BearWarden Passkey Provider 的 deployment target 設為 macOS 14。驗證碼
+  identity 與 request 需要 macOS 15，在 macOS 14 上不提供。
 - 使用者必須在系統設定主動啟用 BearWarden；app 不得自行靜默設為 provider。
 
 官方參考：
@@ -328,3 +329,45 @@ readonly NativeCredentialIdentity[])`，passkey 轉成 `ASPasskeyCredentialIdent
   `completeAssertionRequest(using: ASPasskeyAssertionCredential)` 完成。
 - 等待期間顯示「請在 BearWarden 中確認」與取消按鈕；取消時關閉連線並以 `userCanceled` 結束。
   `cancelled` 也以 `userCanceled` 結束；`locked`／`notRunning` 沿用 v1 的畫面與重試。
+
+## 驗證碼 Provider 介面（實作契約）
+
+在密碼 provider 之上，讓系統自動填寫在 `autocomplete="one-time-code"` 欄位提供登入項目的 TOTP。
+需要 macOS 15；deployment target 維持 macOS 14，較舊的系統只是不提供驗證碼。
+
+### 訊息
+
+沿用 v1 的 `ServiceIdentifier`、URL 轉換、逾時（30 秒）與錯誤碼。
+
+```json
+{ "v": 1, "op": "one-time-code-list", "services": [ServiceIdentifier] }
+{ "v": 1, "op": "one-time-code", "itemId": "<uuid>", "services": [ServiceIdentifier] }
+```
+
+```json
+{ "v": 1, "ok": true, "items": [ListItem] }
+{ "v": 1, "ok": true, "oneTimeCode": { "code": "123456" } }
+```
+
+- `one-time-code-list` 與 `list` 相同，但只列出存有 TOTP secret 的項目。
+- `one-time-code` 走與 `credential` 相同的 discovery 與 `performAutofill` 路徑（URL、generation、
+  `updatedAt` 重新驗證，reprompt 項目回 `reprompt-required`，成功後累加 usageCount）。項目沒有
+  TOTP 時回 `not-found`，而且不呼叫 `performAutofill`；secret 無法產生驗證碼時回 `unavailable`。
+- 驗證碼由 `performAutofill` 在 main 內以 `generateTotp` 產生，不會產生 secret 以外的新資料流。
+
+### Identity store
+
+- 每筆 password identity 所在的 login 若存有 TOTP，同一個 service 再登記一筆
+  `{ kind: 'one-time-code', type, identifier, label, recordIdentifier, rank }`，`label` 取使用者
+  名稱，沒有時取項目名稱。不含 TOTP secret 或驗證碼。
+- Addon 在 macOS 15 以上建立 `ASOneTimeCodeCredentialIdentity`；macOS 14 略過這類 identity，不讓
+  整批寫入失敗。
+
+### Appex
+
+- `Info.plist` 增加 `ProvidesOneTimeCodes`。
+- `prepareOneTimeCodeCredentialList(for:)` 送 `one-time-code-list` 並顯示清單，選取後送
+  `one-time-code`。
+- `provideCredentialWithoutUserInteraction(for:)` 與 `prepareInterfaceToProvideCredential(for:)`
+  收到 `ASOneTimeCodeCredentialIdentity` 時送 `one-time-code`，錯誤處理與密碼相同。
+- 以 `completeOneTimeCodeRequest(using: ASOneTimeCodeCredential)` 完成。

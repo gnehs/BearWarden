@@ -763,7 +763,8 @@ describe('VaultService encrypted local data', () => {
         username: 'safe-user',
         hostname: 'accounts.example.test',
         reprompt: 0,
-        updatedAt: login.updatedAt
+        updatedAt: login.updatedAt,
+        hasTotp: false
       }
     ])
     expect(JSON.stringify(discovery)).not.toContain('never-render-this-secret')
@@ -782,7 +783,8 @@ describe('VaultService encrypted local data', () => {
     )
     expect(consume).toHaveBeenCalledWith({
       username: 'safe-user',
-      password: 'never-render-this-secret'
+      password: 'never-render-this-secret',
+      totp: null
     })
 
     await expect(
@@ -828,7 +830,8 @@ describe('VaultService encrypted local data', () => {
     await service.performAutofill(request, () => true, consume)
     expect(consume).toHaveBeenCalledWith({
       username: 'protected-user',
-      password: 'protected-secret'
+      password: 'protected-secret',
+      totp: null
     })
   })
 

@@ -31,7 +31,8 @@ function discovery(count = 2, reprompt: 0 | 1 = 0): AutofillDiscoveryResult {
       username: reprompt ? '' : `user-${index + 1}`,
       hostname: 'login.example.test',
       reprompt,
-      updatedAt: '2026-07-20T00:00:00.000Z'
+      updatedAt: '2026-07-20T00:00:00.000Z',
+      hasTotp: false
     }))
   }
 }

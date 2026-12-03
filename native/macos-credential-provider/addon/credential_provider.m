@@ -161,15 +161,10 @@ static bool IsRelyingPartyIdentifier(NSString *identifier) {
   return [identifier rangeOfCharacterFromSet:invalid].location == NSNotFound;
 }
 
-static id<ASCredentialIdentity> ReadPasswordIdentity(napi_env env, napi_value value) {
+static ASCredentialServiceIdentifier *ReadServiceIdentifier(napi_env env, napi_value value) {
   NSString *type = ReadStringProperty(env, value, "type");
   NSString *identifier = ReadStringProperty(env, value, "identifier");
-  NSString *user = ReadStringProperty(env, value, "user");
-  NSString *recordIdentifier = ReadStringProperty(env, value, "recordIdentifier");
-  NSInteger rank;
-  if (identifier.length == 0 || user == nil || recordIdentifier.length == 0 || !ReadRank(env, value, &rank)) {
-    return nil;
-  }
+  if (identifier.length == 0) return nil;
   ASCredentialServiceIdentifierType serviceType;
   if ([type isEqualToString:@"domain"]) {
     serviceType = ASCredentialServiceIdentifierTypeDomain;
@@ -178,14 +173,43 @@ static id<ASCredentialIdentity> ReadPasswordIdentity(napi_env env, napi_value va
   } else {
     return nil;
   }
-  ASCredentialServiceIdentifier *service =
-      [[ASCredentialServiceIdentifier alloc] initWithIdentifier:identifier type:serviceType];
+  return [[ASCredentialServiceIdentifier alloc] initWithIdentifier:identifier type:serviceType];
+}
+
+static id<ASCredentialIdentity> ReadPasswordIdentity(napi_env env, napi_value value) {
+  ASCredentialServiceIdentifier *service = ReadServiceIdentifier(env, value);
+  NSString *user = ReadStringProperty(env, value, "user");
+  NSString *recordIdentifier = ReadStringProperty(env, value, "recordIdentifier");
+  NSInteger rank;
+  if (service == nil || user == nil || recordIdentifier.length == 0 || !ReadRank(env, value, &rank)) {
+    return nil;
+  }
   ASPasswordCredentialIdentity *identity =
       [[ASPasswordCredentialIdentity alloc] initWithServiceIdentifier:service
                                                                  user:user
                                                      recordIdentifier:recordIdentifier];
   identity.rank = rank;
   return identity;
+}
+
+// macOS 14 has no one-time code identities, so there they are skipped rather than rejected.
+static id ReadOneTimeCodeIdentity(napi_env env, napi_value value) {
+  ASCredentialServiceIdentifier *service = ReadServiceIdentifier(env, value);
+  NSString *label = ReadStringProperty(env, value, "label");
+  NSString *recordIdentifier = ReadStringProperty(env, value, "recordIdentifier");
+  NSInteger rank;
+  if (service == nil || label == nil || recordIdentifier.length == 0 || !ReadRank(env, value, &rank)) {
+    return nil;
+  }
+  if (@available(macOS 15.0, *)) {
+    ASOneTimeCodeCredentialIdentity *identity =
+        [[ASOneTimeCodeCredentialIdentity alloc] initWithServiceIdentifier:service
+                                                                     label:label
+                                                          recordIdentifier:recordIdentifier];
+    identity.rank = rank;
+    return identity;
+  }
+  return [NSNull null];
 }
 
 static id<ASCredentialIdentity> ReadPasskeyIdentity(napi_env env, napi_value value) {
@@ -209,11 +233,13 @@ static id<ASCredentialIdentity> ReadPasskeyIdentity(napi_env env, napi_value val
   return identity;
 }
 
-static id<ASCredentialIdentity> ReadIdentity(napi_env env, napi_value value) {
+/// Returns the identity, `NSNull` for one this system cannot store, or nil when it is malformed.
+static id ReadIdentity(napi_env env, napi_value value) {
   napi_valuetype valueType;
   if (napi_typeof(env, value, &valueType) != napi_ok || valueType != napi_object) return nil;
   NSString *kind = ReadStringProperty(env, value, "kind");
   if ([kind isEqualToString:@"password"]) return ReadPasswordIdentity(env, value);
+  if ([kind isEqualToString:@"one-time-code"]) return ReadOneTimeCodeIdentity(env, value);
   if ([kind isEqualToString:@"passkey"]) return ReadPasskeyIdentity(env, value);
   return nil;
 }
@@ -250,9 +276,9 @@ static napi_value ReplaceIdentities(napi_env env, napi_callback_info info) {
   for (uint32_t index = 0; index < count; index++) {
     napi_value element;
     if (napi_get_element(env, argv[0], index, &element) != napi_ok) return RejectedPromise(env, "internal");
-    id<ASCredentialIdentity> identity = ReadIdentity(env, element);
+    id identity = ReadIdentity(env, element);
     if (identity == nil) return RejectedPromise(env, "internal");
-    [identities addObject:identity];
+    if (identity != [NSNull null]) [identities addObject:identity];
   }
 
   napi_value promise;

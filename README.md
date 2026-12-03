@@ -39,7 +39,7 @@ brew install --cask gnehs/tap/bearwarden
 - Create, rename, reorder, and delete folders.
 - Drag login items into folders and use a keyboard-operable move menu.
 - Global search, favorites, frequency-of-use, recent-use, and recently-modified sorting.
-- macOS system AutoFill provider (signed builds, macOS 14+): enable BearWarden under System Settings → General → AutoFill & Passwords to fill passwords in Safari and native apps and to create and use passkeys in Safari and Chrome. Passkeys selected in the system sheet go straight to Touch ID.
+- macOS system AutoFill provider (signed builds, macOS 14+): enable BearWarden under System Settings → General → AutoFill & Passwords to fill passwords in Safari and native apps and to create and use passkeys in Safari and Chrome. Passkeys selected in the system sheet go straight to Touch ID. On macOS 15+, the system also offers the login's TOTP code in verification code fields.
 - Experimental macOS `Ctrl+\\` cross-browser autofill: with user-authorized Accessibility access, reads the current URL in Safari, Chrome, Edge, Arc, Brave, Vivaldi, Opera, or Firefox; fills a single match directly or presents a keyboard-operable quick selector for multiple matches. Before filling, it revalidates the browser signature, URL, field location, and password-field semantics. Chromium community builds without a fixed official signature are outside the supported scope.
 - Passwords are masked by default, with explicit reveal, copy, and open-website actions.
 - Generate Bitwarden-compatible one-time passwords, supporting Base32, `otpauth://` custom algorithms/digits/periods, and Steam Guard; invalid or future formats can still synchronize unchanged.

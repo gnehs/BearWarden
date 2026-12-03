@@ -43,6 +43,7 @@ function candidate(id: string, overrides: Partial<AutofillCandidate> = {}): Auto
     hostname: 'example.com',
     reprompt: 0,
     updatedAt: '2026-01-01T00:00:00.000Z',
+    hasTotp: false,
     ...overrides
   }
 }
@@ -62,7 +63,7 @@ function fakeVault(): FakeVault {
       candidate(ITEM_A),
       candidate(PROTECTED, { reprompt: 1, username: '' })
     ],
-    'https://login.example.com/': [candidate(ITEM_B), candidate(ITEM_A)]
+    'https://login.example.com/': [candidate(ITEM_B, { hasTotp: true }), candidate(ITEM_A)]
   }
   return {
     discoverAutofillCandidates: vi.fn(async (url: string) => {
@@ -78,7 +79,11 @@ function fakeVault(): FakeVault {
         if (request.itemId === PROTECTED && !validate([PROTECTED], { generation: 3 })) {
           throw new VaultError('REPROMPT_REQUIRED')
         }
-        await consume({ username: 'alice', password: `secret-for-${request.itemId}` })
+        await consume({
+          username: 'alice',
+          password: `secret-for-${request.itemId}`,
+          totp: request.itemId === ITEM_B ? '123456' : null
+        })
       }
     )
   }
@@ -307,6 +312,68 @@ describe('CredentialProviderServer', () => {
     expect(await ask(ITEM_A)).toEqual({ v: 1, ok: false, error: 'unavailable' })
   })
 
+  it('lists only items with a TOTP secret for one-time code requests', async () => {
+    const { socketPath } = await startServer(fakeVault())
+    expect(
+      await exchange(
+        socketPath,
+        frame({
+          v: 1,
+          op: 'one-time-code-list',
+          services: services('https://example.com/', 'https://login.example.com/')
+        })
+      )
+    ).toEqual({
+      v: 1,
+      ok: true,
+      items: [{ id: ITEM_B, name: 'Item 7c9e', username: 'user-7c9e', reprompt: false }]
+    })
+  })
+
+  it('answers the current code, or not-found for an item without TOTP', async () => {
+    const vault = fakeVault()
+    const { socketPath } = await startServer(vault)
+    const request = (itemId: string): Buffer =>
+      frame({
+        v: 1,
+        op: 'one-time-code',
+        itemId,
+        services: services('https://login.example.com/')
+      })
+    expect(await exchange(socketPath, request(ITEM_B))).toEqual({
+      v: 1,
+      ok: true,
+      oneTimeCode: { code: '123456' }
+    })
+    expect(await exchange(socketPath, request(ITEM_A))).toEqual({
+      v: 1,
+      ok: false,
+      error: 'not-found'
+    })
+    expect(vault.performAutofill).toHaveBeenCalledTimes(1)
+  })
+
+  it('answers unavailable when a TOTP secret cannot produce a code', async () => {
+    const vault = fakeVault()
+    vault.performAutofill.mockImplementation(
+      async (_request: unknown, _validate: unknown, consume: AutofillCredentialConsumer) => {
+        await consume({ username: 'alice', password: 'secret', totp: null })
+      }
+    )
+    const { socketPath } = await startServer(vault)
+    expect(
+      await exchange(
+        socketPath,
+        frame({
+          v: 1,
+          op: 'one-time-code',
+          itemId: ITEM_B,
+          services: services('https://login.example.com/')
+        })
+      )
+    ).toEqual({ v: 1, ok: false, error: 'unavailable' })
+  })
+
   it('answers invalid-request for malformed frames and payloads', async () => {
     const { socketPath } = await startServer(fakeVault())
     const invalid = { v: 1, ok: false, error: 'invalid-request' }
@@ -329,7 +396,7 @@ describe('CredentialProviderServer', () => {
         consume: AutofillCredentialConsumer
       ) => {
         await released
-        await consume({ username: 'alice', password: 'late-secret' })
+        await consume({ username: 'alice', password: 'late-secret', totp: null })
       }
     )
     const { server, socketPath } = await startServer(vault)

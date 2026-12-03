@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { AutofillCredentials } from './autofill'
 import { EncryptedVaultStore } from './encrypted-vault-store'
 import { VaultService } from './vault-service'
 
@@ -147,6 +148,63 @@ describe('VaultService credential provider identities', () => {
         rank: 0
       }
     ])
+  })
+
+  it('publishes a one-time code identity beside each password one and fills the current code', async () => {
+    const service = await createHarness()
+    const login = await service.createLogin({
+      name: 'With TOTP',
+      username: '',
+      password: 'pw',
+      totp: 'JBSWY3DPEHPK3PXP',
+      uris: [{ uri: 'https://example.com/', match: null }]
+    })
+    const broken = await service.createLogin({
+      name: 'Broken TOTP',
+      username: 'b',
+      totp: 'not base32!',
+      uris: [{ uri: 'https://example.com/', match: null }]
+    })
+
+    const { identities } = await service.listCredentialProviderIdentities()
+    const identity = { type: 'domain', identifier: 'example.com', rank: 0 }
+    expect(identities).toEqual([
+      { kind: 'password', ...identity, user: '', recordIdentifier: login.id },
+      { kind: 'one-time-code', ...identity, label: 'With TOTP', recordIdentifier: login.id },
+      { kind: 'password', ...identity, user: 'b', recordIdentifier: broken.id },
+      { kind: 'one-time-code', ...identity, label: 'b', recordIdentifier: broken.id }
+    ])
+    expect(JSON.stringify(identities)).not.toContain('JBSWY3DPEHPK3PXP')
+
+    const discovery = await service.discoverAutofillCandidates('https://example.com/')
+    expect(discovery.candidates.map(({ id, hasTotp }) => ({ id, hasTotp }))).toEqual(
+      expect.arrayContaining([
+        { id: login.id, hasTotp: true },
+        { id: broken.id, hasTotp: true }
+      ])
+    )
+    const fill = async (item: { id: string; updatedAt: string }): Promise<unknown> => {
+      let filled: AutofillCredentials | undefined
+      await service.performAutofill(
+        {
+          itemId: item.id,
+          targetUrl: discovery.targetUrl,
+          expectedGeneration: discovery.generation,
+          expectedUpdatedAt: item.updatedAt
+        },
+        () => false,
+        async (credentials) => {
+          filled = credentials
+        }
+      )
+      return filled
+    }
+    expect(await fill(login)).toEqual({
+      username: '',
+      password: 'pw',
+      totp: expect.stringMatching(/^\d{6}$/)
+    })
+    expect(await fill(broken)).toMatchObject({ totp: null })
   })
 
   it('fails closed while locked', async () => {

@@ -11,6 +11,7 @@ enum PickerMessage: Equatable {
     case passkeyNotFound
     case passkeyLoginMissing
     case passkeyUnsupported
+    case oneTimeCodeGeneric
 
     var text: String {
         switch self {
@@ -23,6 +24,7 @@ enum PickerMessage: Equatable {
         case .passkeyNotFound: NSLocalizedString("error.passkeyNotFound", comment: "")
         case .passkeyLoginMissing: NSLocalizedString("error.passkeyLoginMissing", comment: "")
         case .passkeyUnsupported: NSLocalizedString("error.passkeyUnsupported", comment: "")
+        case .oneTimeCodeGeneric: NSLocalizedString("error.oneTimeCodeGeneric", comment: "")
         }
     }
 }
@@ -35,6 +37,7 @@ enum PickerScreen: Equatable {
     case locked
     case notRunning
     case empty
+    case emptyOneTimeCodes
     case failed(PickerMessage)
 }
 
@@ -69,7 +72,7 @@ final class CredentialPickerView: NSView, NSTableViewDataSource, NSTableViewDele
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    func setTitle(for service: ASCredentialServiceIdentifier?) {
+    func setTitle(for service: ASCredentialServiceIdentifier?, oneTimeCode: Bool = false) {
         guard let service else {
             titleLabel.stringValue = "BearWarden"
             return
@@ -77,7 +80,10 @@ final class CredentialPickerView: NSView, NSTableViewDataSource, NSTableViewDele
         let displayName = service.type == .URL
             ? URL(string: service.identifier)?.host() ?? service.identifier
             : service.identifier
-        titleLabel.stringValue = String(format: NSLocalizedString("title.chooseLogin", comment: ""), displayName)
+        let format = oneTimeCode
+            ? NSLocalizedString("title.chooseOneTimeCode", comment: "")
+            : NSLocalizedString("title.chooseLogin", comment: "")
+        titleLabel.stringValue = String(format: format, displayName)
     }
 
     func setPasskeyTitle(relyingParty: String, registering: Bool) {
@@ -115,6 +121,10 @@ final class CredentialPickerView: NSView, NSTableViewDataSource, NSTableViewDele
         case .empty:
             showsList = false
             showStatus(NSLocalizedString("status.empty", comment: ""), busy: false)
+            setPrimary(nil)
+        case .emptyOneTimeCodes:
+            showsList = false
+            showStatus(NSLocalizedString("status.emptyOneTimeCodes", comment: ""), busy: false)
             setPrimary(nil)
         case let .failed(message):
             showsList = false

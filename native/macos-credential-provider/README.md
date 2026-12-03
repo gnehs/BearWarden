@@ -1,6 +1,6 @@
 # BearWarden macOS credential provider
 
-The AutoFill password and passkey provider has two native parts. Both implement the contract in
+The AutoFill password, verification code and passkey provider has two native parts. Both implement the contract in
 `docs/macos-credential-provider.md`.
 
 - `Provider/` is the sandboxed app extension (`net.gnehs.bearwarden.credential-provider`). It
@@ -11,8 +11,9 @@ The AutoFill password and passkey provider has two native parts. Both implement 
 - `addon/credential_provider.m` is the Node-API addon (`credential-provider.node`) that the
   Electron main process loads. `ASCredentialIdentityStore` only accepts calls from the
   extension's host app main executable, so the identity store lives here, together with
-  `verifyPeer` for the socket. `replaceIdentities` takes password and passkey identities and
-  rejects the whole call with `internal` if any entry is malformed.
+  `verifyPeer` for the socket. `replaceIdentities` takes password, one-time code and passkey
+  identities and rejects the whole call with `internal` if any entry is malformed. One-time code
+  identities need macOS 15 and are skipped on macOS 14.
 
 ## Build
 
