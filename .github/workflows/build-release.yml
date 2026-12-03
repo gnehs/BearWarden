@@ -116,7 +116,7 @@ jobs:
           while IFS= read -r -d '' app; do
             found_app=true
             codesign --verify --deep --strict --verbose=2 "$app"
-            test "$(codesign -d --verbose=4 "$app" 2>&1 | sed -n 's/^Identifier=//p')" = 'com.bearwarden.app'
+            test "$(codesign -d --verbose=4 "$app" 2>&1 | sed -n 's/^Identifier=//p')" = 'net.gnehs.bearwarden'
             signature_info="$(codesign -d --verbose=4 "$app" 2>&1)"
             grep -q '^Signature=adhoc$' <<< "$signature_info"
             grep -Eq '^CodeDirectory .+\(adhoc,runtime\)' <<< "$signature_info"

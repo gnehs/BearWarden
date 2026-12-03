@@ -252,7 +252,7 @@ private func isTrustedParentLaunch(
         guard contentsDirectory.lastPathComponent == "Contents" else { return false }
         let outerApplication = contentsDirectory.deletingLastPathComponent()
         guard outerApplication.pathExtension == "app",
-              parentBundleIdentifier == "com.bearwarden.app" else { return false }
+              parentBundleIdentifier == "net.gnehs.bearwarden" else { return false }
         let expectedExecutable = canonicalFileURL(
             outerApplication.appendingPathComponent("Contents/MacOS/BearWarden")
         )
@@ -1210,12 +1210,12 @@ private func selfTestCommand() -> SelfTestOutput {
         isTrustedParentLaunch(
             helperBundleURL: packagedHelperURL,
             parentExecutableURL: packagedParentURL,
-            parentBundleIdentifier: "com.bearwarden.app"
+            parentBundleIdentifier: "net.gnehs.bearwarden"
         ),
         !isTrustedParentLaunch(
             helperBundleURL: packagedHelperURL,
             parentExecutableURL: URL(fileURLWithPath: "/tmp/BearWarden"),
-            parentBundleIdentifier: "com.bearwarden.app"
+            parentBundleIdentifier: "net.gnehs.bearwarden"
         ),
         !isTrustedParentLaunch(
             helperBundleURL: packagedHelperURL,

@@ -51,7 +51,7 @@ thin binary. Set `CODESIGN_IDENTITY` to a distribution identity when required.
   Accessibility consent identity. The build script only applies an ad-hoc
   signature for local development; distribution signing should replace it.
 - Before using Accessibility, packaged helpers verify that their direct parent is the declared
-  executable of the containing `com.bearwarden.app`; development helpers accept only the Electron
+  executable of the containing `net.gnehs.bearwarden`; development helpers accept only the Electron
   runtime inside the same project. Direct invocation by unrelated local processes fails closed.
 - Accessibility is a powerful user-granted permission. The helper restricts
   reads and writes to explicitly allowlisted browser bundle IDs with their expected vendor

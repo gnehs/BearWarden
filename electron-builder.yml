@@ -16,6 +16,7 @@ nsis:
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
 mac:
+  appId: net.gnehs.bearwarden
   icon: resources/icon.icon
   entitlements: build/entitlements.mac.plist
   extraFiles:
