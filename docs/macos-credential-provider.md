@@ -125,6 +125,12 @@ HTML 密碼欄不應假設 Chrome／Firefox 必定採用系統 password provider
   `Contents/Helpers` 的另一個 bundle（即使 bundle ID 與 profile 相同）讀到的 state 永遠是
   disabled。因此 identity store 必須由 Electron main 行程內的原生 addon 寫入。
 
+- App ID 不需要開 App Groups capability。profile 不含 `com.apple.security.application-groups` 時，
+  taskgated 會記錄 `Unsatisfied entitlements`，但 containermanagerd 仍以「簽章 Team 與 group 前綴
+  相符」核准 Team 前綴 group container 的存取；appex 與主程式都已在 Safari 端對端驗證可用。
+- 主程式必須經 LaunchServices（Finder、`open`）啟動。從 shell 直接執行 binary 時，負責行程是
+  終端機，group container 的 `mkdir`／`listen` 會被 TCC 以 `EPERM` 拒絕。
+
 ### 識別碼
 
 | 項目 | 值 |
