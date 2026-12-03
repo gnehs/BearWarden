@@ -133,7 +133,7 @@ HTML 密碼欄不應假設 Chrome／Firefox 必定採用系統 password provider
 | 主 app bundle ID（僅 macOS，`mac.appId`） | `net.gnehs.bearwarden` |
 | appex bundle ID | `net.gnehs.bearwarden.credential-provider` |
 | App Group | `B9L8C6DP9L.net.gnehs.bearwarden` |
-| Socket | `~/Library/Group Containers/B9L8C6DP9L.net.gnehs.bearwarden/credential-provider.sock` |
+| Socket | `~/Library/Group Containers/B9L8C6DP9L.net.gnehs.bearwarden/cp.sock`（`sun_path` 上限 104 bytes，檔名保持短） |
 | appex 簽章 requirement | `identifier "net.gnehs.bearwarden.credential-provider" and anchor apple generic and certificate leaf[subject.OU] = "B9L8C6DP9L"` |
 
 Windows／Linux 的 `appId` 維持 `com.bearwarden.app`，避免 NSIS GUID 與 AppUserModelID 變動。
@@ -175,7 +175,8 @@ Promise 失敗時以 `Error` 的 `code` 帶 `disabled`、`internal`；不帶原�
 
 `ServiceIdentifier = { "type": "domain" | "url", "identifier": string }`，每個 request 1–8 個，
 identifier 長度 ≤ 2048。domain 轉成 `https://<domain>/`，url 原樣交給既有
-`discoverAutofillCandidates`／`performAutofill`。
+`discoverAutofillCandidates`／`performAutofill`。無法轉成 http(s) URL 的 service 略過；全部略過時
+`list` 回空清單、`credential` 回 `not-found`。
 
 Request：
 
@@ -200,9 +201,10 @@ Response：
 
 ### Identity store 同步
 
-- 來源：未刪除、未封存、`reprompt !== 1` 的 login；每個 http(s) URI 一筆。match 為 domain／host
+- 來源：未刪除、未封存、`reprompt !== 1` 的 login；每個 http(s) URI 一筆。沒有 scheme 但含 `.` 的
+  URI（例如 `example.org`）比照 URI matcher 視為 `https://`。match 為 domain／host
   或未設定時用 `domain` + hostname；exact／startsWith 用 `url`；regex／never 略過。
-- 時機：unlock、mutation、sync 變更後（debounce），寫入前確認 generation 未變；lock 時保留；
+- 時機：unlock、mutation、sync 變更後，以及 provider 成功提供帳密後（usageCount 變動）（debounce），寫入前確認 generation 未變；lock 時保留；
   登出／重設 vault 時 `removeAllIdentities()`。`getState().enabled === false` 時略過。
 
 ### Appex 行為

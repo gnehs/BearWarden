@@ -41,7 +41,8 @@ describe('VaultService password provider identities', () => {
         { uri: '^https://.*\\.example\\.com', match: 4 },
         { uri: 'https://never.example.com/', match: 5 },
         { uri: 'ssh://example.com', match: 0 },
-        { uri: 'example.org', match: 0 }
+        { uri: 'example.org', match: 0 },
+        { uri: 'localhost', match: 0 }
       ]
     })
 
@@ -53,7 +54,8 @@ describe('VaultService password provider identities', () => {
       { type: 'domain', identifier: 'www.example.com', ...base },
       { type: 'domain', identifier: 'host.example.com', ...base },
       { type: 'url', identifier: 'https://example.com/start', ...base },
-      { type: 'url', identifier: 'https://example.com/exact', ...base }
+      { type: 'url', identifier: 'https://example.com/exact', ...base },
+      { type: 'domain', identifier: 'example.org', ...base }
     ])
     expect(JSON.stringify(snapshot)).not.toContain('never-publish-this')
   })

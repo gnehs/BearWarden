@@ -55,9 +55,17 @@ import type {
 function passwordProviderService(
   loginUri: VaultLoginUri
 ): Pick<PasswordProviderIdentity, 'type' | 'identifier'> | null {
+  const trimmed = loginUri.uri.trim()
+  // Match the URI matcher: a bare host such as `example.org` is a web address.
+  const absolute = trimmed.includes('://')
+    ? trimmed
+    : trimmed.includes('.')
+      ? `https://${trimmed}`
+      : null
+  if (!absolute) return null
   let parsed: URL
   try {
-    parsed = new URL(loginUri.uri)
+    parsed = new URL(absolute)
   } catch {
     return null
   }
@@ -70,9 +78,9 @@ function passwordProviderService(
       return { type: 'domain', identifier: parsed.hostname }
     case 2:
     case 3:
-      return loginUri.uri.length > PASSWORD_PROVIDER_MAX_IDENTIFIER_LENGTH
+      return absolute.length > PASSWORD_PROVIDER_MAX_IDENTIFIER_LENGTH
         ? null
-        : { type: 'url', identifier: loginUri.uri }
+        : { type: 'url', identifier: absolute }
     case 4:
     case 5:
       return null

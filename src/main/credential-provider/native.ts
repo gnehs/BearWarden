@@ -25,7 +25,8 @@ export function credentialProviderSocketPath(home: string = homedir()): string {
     'Library',
     'Group Containers',
     CREDENTIAL_PROVIDER_APP_GROUP,
-    'credential-provider.sock'
+    // sun_path holds 104 bytes; a short name leaves room for long account names.
+    'cp.sock'
   )
 }
 

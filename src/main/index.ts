@@ -1185,7 +1185,15 @@ if (hasSingleInstanceLock)
       })
       credentialProviderServer = new CredentialProviderServer({
         socketPath: credentialProviderSocketPath(),
-        vault,
+        vault: {
+          discoverAutofillCandidates: (targetUrl) =>
+            activeVault.discoverAutofillCandidates(targetUrl),
+          performAutofill: async (request, validateAuthorization, consume) => {
+            await activeVault.performAutofill(request, validateAuthorization, consume)
+            // A fill bumps usageCount, which ranks the system suggestions.
+            credentialIdentitySync?.schedule()
+          }
+        },
         verifyPeer: (fd) =>
           credentialProviderNative.verifyPeer(fd, CREDENTIAL_PROVIDER_PEER_REQUIREMENT),
         focusMainWindowForUnlock: showOrCreateMainWindow
