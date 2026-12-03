@@ -221,3 +221,106 @@ Response：
   `locked`／`reprompt-required`／連線失敗時以 `userInteractionRequired` 取消。
 - `prepareInterfaceToProvideCredential(for:)`：顯示鎖定狀態與「重試」。
 - 連不上 socket 時顯示「開啟 BearWarden」，以 bundle ID 開啟主 app 後重試。
+
+## 通行密鑰 Provider v2 介面（實作契約）
+
+在 v1 之上新增通行密鑰。v1 的識別碼、socket、framing、peer 驗證全部沿用。
+
+### 範圍
+
+- 斷言（登入）與註冊（建立）。註冊只能加到網址與 `https://<rpId>` 相符的既有 login，沿用
+  `discoverPasskeyCreationTargets` 的規則；沒有候選時回 `not-found`。新建 login 留待後續。
+- 只支援 ES256（COSE `-7`）；`algorithms` 不含 `-7` 時回 `unsupported`。attestation 固定 `none`。
+- rpId 必須是 vault 接受的小寫 ASCII；不合法時回 `invalid-request`。
+
+### 訊息
+
+二進位欄位一律 base64url（無 padding）。`clientDataHash` 必須解碼為 32 bytes；credential ID
+1–1023 bytes；userHandle 1–64 bytes；陣列最多 64 筆。`userVerification` 為
+`required` | `preferred` | `discouraged`。
+
+Request：
+
+```json
+{ "v": 1, "op": "passkey-get", "rpId": "example.com", "clientDataHash": "<b64url>",
+  "allowCredentialIds": ["<b64url>"], "userVerification": "preferred" }
+{ "v": 1, "op": "passkey-create", "rpId": "example.com", "clientDataHash": "<b64url>",
+  "userName": "alice", "userDisplayName": "Alice", "userHandle": "<b64url>",
+  "excludeCredentialIds": ["<b64url>"], "algorithms": [-7], "userVerification": "required" }
+```
+
+`userDisplayName` 可省略，main 以 `userName` 代入。`allowCredentialIds` 為空時表示 discoverable
+登入。
+
+Response：
+
+```json
+{ "v": 1, "ok": true, "passkeyAssertion": { "credentialId": "<b64url>", "userHandle": "<b64url>",
+  "authenticatorData": "<b64url>", "signature": "<b64url>" } }
+{ "v": 1, "ok": true, "passkeyRegistration": { "credentialId": "<b64url>",
+  "attestationObject": "<b64url>" } }
+```
+
+錯誤碼在 v1 之外新增 `cancelled`（使用者在 BearWarden 拒絕或 UV 失敗）與 `unsupported`。
+
+### 逾時與取消
+
+- passkey request 的 deadline 為 180 秒（使用者需要在 BearWarden 選擇並驗證）；password request
+  維持 30 秒。appex 的 socket 讀取逾時同樣分開設定。
+- 連線在回應前關閉（appex 被系統或使用者取消）時，main 以該連線的 `AbortSignal` 中止 ceremony，
+  核准對話框隨之關閉。lock 時沿用 v1 的 `locked` barrier。
+
+### Main 端
+
+- 新增 `bindAuthenticationServicesPasskeyRequest(payload, transportContext)`，與
+  `bindPasskeyIngressRequest` 平行：不解析 `clientDataJSON`、不做 origin 驗證（系統已驗證網站與
+  rpId 的關係），`clientDataHash` 直接使用；`requestDigest` 為 AS 欄位的 canonical SHA-256。
+  coordinator 需要的替代值：`origin = https://<rpId>`、`challenge = clientDataHash`、
+  `rpName = rpId`。transport context 的 provider 為 `macos-authentication-services`，binding 為
+  每條連線的隨機 ID，epoch 為 server 啟動 epoch，signal 為該連線的 abort signal。
+- `PasskeyCeremonyService` 新增系統入口（接受上述 snapshot），重用 choice、UV、reprompt、
+  generation 與 `perform*`；回應不含 `clientDataJSON`。核准沿用主視窗的 `PasskeyApprovalDialog`。
+- 註冊成功造成 vault mutation 後，排程 identity 同步。
+
+### Identity store
+
+`NativePasswordIdentity` 擴充為 discriminated union：
+
+```ts
+type NativeCredentialIdentity =
+  | {
+      kind: 'password'
+      type: 'domain' | 'url'
+      identifier: string
+      user: string
+      recordIdentifier: string
+      rank: number
+    }
+  | {
+      kind: 'passkey'
+      rpId: string
+      userName: string
+      credentialId: string
+      userHandle: string
+      recordIdentifier: string
+      rank: number
+    }
+```
+
+`credentialId`、`userHandle` 為 base64url。addon 方法改名為 `replaceIdentities(identities:
+readonly NativeCredentialIdentity[])`，passkey 轉成 `ASPasskeyCredentialIdentity`。來源為未刪除、
+未封存、`reprompt !== 1` 的 login 中 discoverable 的 passkey。
+
+### Appex
+
+- `Info.plist` 增加 `ProvidesPasskeys`。
+- `provideCredentialWithoutUserInteraction(for:)` 收到 `ASPasskeyCredentialRequest` 時一律以
+  `userInteractionRequired` 取消（核准與 UV 在 BearWarden 主視窗進行）。
+- `prepareInterfaceToProvideCredential(for:)` 收到 passkey request：以該 identity 的
+  credentialID 為唯一 `allowCredentialIds` 送 `passkey-get`。
+- `prepareCredentialList(for:requestParameters:)`：以 `allowedCredentials` 送 `passkey-get`。
+- `prepareInterface(forPasskeyRegistration:)`：送 `passkey-create`，以
+  `completeRegistrationRequest(using: ASPasskeyRegistrationCredential)` 完成。斷言以
+  `completeAssertionRequest(using: ASPasskeyAssertionCredential)` 完成。
+- 等待期間顯示「請在 BearWarden 中確認」與取消按鈕；取消時關閉連線並以 `userCanceled` 結束。
+  `cancelled` 也以 `userCanceled` 結束；`locked`／`notRunning` 沿用 v1 的畫面與重試。
