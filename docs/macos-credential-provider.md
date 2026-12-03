@@ -110,3 +110,106 @@ Chrome 已透過 macOS AuthenticationServices 取得第三方 provider passkeys�
 platform WebAuthn service，但仍要把每個 stable browser 版本納入 release regression matrix。一般
 HTML 密碼欄不應假設 Chrome／Firefox 必定採用系統 password provider，因此 `Ctrl+\\` fallback
 仍有存在價值。
+
+## 密碼 Provider v1 介面（實作契約）
+
+此節是原生端（appex、addon、打包）與 Electron main 端共用的固定契約。任一端要改，先改這裡。
+
+### 已驗證的前提（2026-12-03，macOS 27 / Xcode 27.2）
+
+- 開發期 profile 可由 `xcodebuild -allowProvisioningUpdates` 為 Team `B9L8C6DP9L` 自動建立；
+  `net.gnehs.bearwarden` 與 `net.gnehs.bearwarden.credential-provider` 的 profile 都含
+  autofill-credential-provider entitlement。
+- 主 app 內的裸執行檔若帶受管 entitlement，會被 AMFI 以 `No matching profile found` 殺掉。
+- `ASCredentialIdentityStore` 只接受 appex 外層主 app 的**主執行檔**行程；放在
+  `Contents/Helpers` 的另一個 bundle（即使 bundle ID 與 profile 相同）讀到的 state 永遠是
+  disabled。因此 identity store 必須由 Electron main 行程內的原生 addon 寫入。
+
+### 識別碼
+
+| 項目 | 值 |
+| --- | --- |
+| Team ID | `B9L8C6DP9L` |
+| 主 app bundle ID（僅 macOS，`mac.appId`） | `net.gnehs.bearwarden` |
+| appex bundle ID | `net.gnehs.bearwarden.credential-provider` |
+| App Group | `B9L8C6DP9L.net.gnehs.bearwarden` |
+| Socket | `~/Library/Group Containers/B9L8C6DP9L.net.gnehs.bearwarden/credential-provider.sock` |
+| appex 簽章 requirement | `identifier "net.gnehs.bearwarden.credential-provider" and anchor apple generic and certificate leaf[subject.OU] = "B9L8C6DP9L"` |
+
+Windows／Linux 的 `appId` 維持 `com.bearwarden.app`，避免 NSIS GUID 與 AppUserModelID 變動。
+
+### 原生 addon（`credential-provider.node`）
+
+Packaged app 放在 `Contents/Resources/credential-provider.node`。只在 `process.platform ===
+'darwin' && app.isPackaged` 且檔案存在時載入；開發模式的 Electron 沒有 entitlement，功能停用。
+
+```ts
+interface CredentialProviderNative {
+  getState(): Promise<{ enabled: boolean; supportsIncrementalUpdates: boolean }>
+  replaceIdentities(identities: readonly NativePasswordIdentity[]): Promise<void>
+  removeAllIdentities(): Promise<void>
+  /** 以 LOCAL_PEERTOKEN 取得 audit token，檢查同 UID 並以 requirement 驗證 peer 簽章。 */
+  verifyPeer(fd: number, requirement: string): boolean
+}
+
+interface NativePasswordIdentity {
+  type: 'domain' | 'url'
+  identifier: string
+  user: string
+  recordIdentifier: string // login item id
+  rank: number // 越大越優先（usageCount）
+}
+```
+
+Promise 失敗時以 `Error` 的 `code` 帶 `disabled`、`internal`；不帶原生 exception 細節。
+
+### Socket 與 framing
+
+- Main 建立 App Group 目錄（`0700`）、移除舊 socket、`listen`、socket 檔 `0600`。
+- 每條連線先以 `verifyPeer(socket._handle.fd, requirement)` 驗證，失敗立即關閉。
+- 每條連線只承載一個 request 與一個 response，之後關閉。
+- Frame：4 byte big-endian unsigned length + UTF-8 JSON。request 上限 16 KiB，response 上限
+  256 KiB；超限、JSON 錯誤或 schema 不符一律回 `invalid-request` 後關閉。逾時 30 秒。
+
+### 訊息（v1）
+
+`ServiceIdentifier = { "type": "domain" | "url", "identifier": string }`，每個 request 1–8 個，
+identifier 長度 ≤ 2048。domain 轉成 `https://<domain>/`，url 原樣交給既有
+`discoverAutofillCandidates`／`performAutofill`。
+
+Request：
+
+```json
+{ "v": 1, "op": "list", "services": [ServiceIdentifier] }
+{ "v": 1, "op": "credential", "itemId": "<uuid>", "services": [ServiceIdentifier] }
+```
+
+Response：
+
+```json
+{ "v": 1, "ok": true, "items": [{ "id": "<uuid>", "name": "...", "username": "...", "reprompt": false }] }
+{ "v": 1, "ok": true, "credential": { "username": "...", "password": "..." } }
+{ "v": 1, "ok": false, "error": "locked" | "not-found" | "reprompt-required" | "invalid-request" | "unavailable" }
+```
+
+- `list` 合併所有 service 的候選並以 id 去重，最多 50 筆。vault 鎖定時回 `locked`，main 同時把
+  主視窗帶到前景讓使用者解鎖。
+- `credential` 在所有 service 中找到包含該 itemId 的那次 discovery，再以同一 URL、generation
+  與 `updatedAt` 呼叫 `performAutofill`（reprompt validator 固定 false）。reprompt 項目回
+  `reprompt-required`。
+
+### Identity store 同步
+
+- 來源：未刪除、未封存、`reprompt !== 1` 的 login；每個 http(s) URI 一筆。match 為 domain／host
+  或未設定時用 `domain` + hostname；exact／startsWith 用 `url`；regex／never 略過。
+- 時機：unlock、mutation、sync 變更後（debounce），寫入前確認 generation 未變；lock 時保留；
+  登出／重設 vault 時 `removeAllIdentities()`。`getState().enabled === false` 時略過。
+
+### Appex 行為
+
+- `prepareCredentialList(for:)`：顯示清單（載入中／清單／鎖定／未執行／空／錯誤）。選取後送
+  `credential` 並 `completeRequest(withSelectedCredential:)`。
+- `provideCredentialWithoutUserInteraction(for: ASCredentialRequest)`：直接送 `credential`；
+  `locked`／`reprompt-required`／連線失敗時以 `userInteractionRequired` 取消。
+- `prepareInterfaceToProvideCredential(for:)`：顯示鎖定狀態與「重試」。
+- 連不上 socket 時顯示「開啟 BearWarden」，以 bundle ID 開啟主 app 後重試。
