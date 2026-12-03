@@ -261,6 +261,10 @@ Response：
   "attestationObject": "<b64url>" } }
 ```
 
+`passkeyAssertion.userHandle` 可以是空字串（credential 沒有儲存 user handle）。陣列欄位必填、可為空，
+只有 `userDisplayName` 可省略。收到 passkey request 後，peer 的 EOF（含 half-close）視為取消，appex
+等待回應時不得先 half-close。
+
 錯誤碼在 v1 之外新增 `cancelled`（使用者在 BearWarden 拒絕或 UV 失敗）與 `unsupported`。
 
 ### 逾時與取消

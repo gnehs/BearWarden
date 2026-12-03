@@ -150,8 +150,8 @@ struct ProvidedCredential: Decodable, Sendable {
 }
 
 private extension KeyedDecodingContainer {
-    func decodeBase64URL(forKey key: Key) throws -> Data {
-        guard let data = Data(base64URLEncoded: try decode(String.self, forKey: key)), !data.isEmpty else {
+    func decodeBase64URL(forKey key: Key, allowEmpty: Bool = false) throws -> Data {
+        guard let data = Data(base64URLEncoded: try decode(String.self, forKey: key)), allowEmpty || !data.isEmpty else {
             throw DecodingError.dataCorruptedError(forKey: key, in: self, debugDescription: "Invalid base64url")
         }
         return data
@@ -171,7 +171,8 @@ struct PasskeyAssertion: Decodable, Sendable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         credentialID = try container.decodeBase64URL(forKey: .credentialId)
-        userHandle = try container.decodeBase64URL(forKey: .userHandle)
+        // A non-discoverable credential may have no stored user handle; main sends it as "".
+        userHandle = try container.decodeBase64URL(forKey: .userHandle, allowEmpty: true)
         authenticatorData = try container.decodeBase64URL(forKey: .authenticatorData)
         signature = try container.decodeBase64URL(forKey: .signature)
     }
