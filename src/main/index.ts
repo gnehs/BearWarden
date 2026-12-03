@@ -72,6 +72,13 @@ import { clearPendingInitializationMarker } from './account-storage-initializati
 import { VaultTimeoutCoordinator } from './vault-timeout-coordinator'
 import { AutofillCoordinator } from './autofill-coordinator'
 import { MacOSAutofillAdapter } from './macos-autofill-adapter'
+import {
+  CREDENTIAL_PROVIDER_PEER_REQUIREMENT,
+  credentialProviderSocketPath,
+  loadCredentialProviderNative
+} from './credential-provider/native'
+import { CredentialProviderServer } from './credential-provider/server'
+import { CredentialIdentitySync } from './credential-provider/identity-sync'
 import { prepareDevelopmentUserData } from './development-user-data'
 import icon from '../../resources/icon.png?asset'
 
@@ -118,6 +125,8 @@ let accountWebAuthnRegistrationController: AccountWebAuthnRegistrationWindowCont
 let autofillCoordinator: AutofillCoordinator | null = null
 let autofillAdapter: MacOSAutofillAdapter | null = null
 let autofillWindow: BrowserWindow | null = null
+let credentialProviderServer: CredentialProviderServer | null = null
+let credentialIdentitySync: CredentialIdentitySync | null = null
 const autofillShortcutRegistration = new AutofillShortcutRegistration(
   globalShortcut,
   DEFAULT_AUTOFILL_SHORTCUT,
@@ -476,6 +485,7 @@ function notifySyncChanged(status: SyncStatus): void {
 
 function notifyVaultChanged(): void {
   refreshSshAgentAfterVaultChange()
+  credentialIdentitySync?.schedule()
   const window = mainWindow
   if (!window || window.isDestroyed()) return
   window.webContents.send(IPC_EVENTS.vaultChanged)
@@ -499,6 +509,7 @@ function handleSyncChanged(status: SyncStatus): void {
   notifySyncChanged(status)
   if (status.state === 'ready' || status.state === 'error') refreshServerNotifications()
   if (status.state === 'ready') {
+    credentialIdentitySync?.schedule()
     void settings?.refreshVaultTimeoutPolicyConstraint().catch(() => undefined)
   } else if (status.state === 'locked' || status.state === 'unconfigured') {
     autoSync?.cancel()
@@ -559,6 +570,7 @@ function continueAfterVaultUnlock(masterPassword?: string): void {
       await unlockSyncWithLocalPassword(masterPassword).catch(() => undefined)
     }
     if (lockGeneration !== vaultLockGeneration) return
+    credentialIdentitySync?.schedule()
     await refreshSshAgentAfterUnlock().catch(() => undefined)
     if (lockGeneration !== vaultLockGeneration) return
     scheduleSshAgentLifecycle()
@@ -568,6 +580,7 @@ function continueAfterVaultUnlock(masterPassword?: string): void {
 /** Operations waiting on the user or the unlocked vault; neither a lock nor quit may leave them open. */
 function cancelInteractiveOperations(): void {
   autofillCoordinator?.cancel()
+  credentialProviderServer?.onVaultLocked()
   cancelAccountWebAuthnCeremony()
   passkeyCeremonyService?.onLocked()
   passkeyRendererBridge?.cancelAll()
@@ -593,6 +606,8 @@ async function lockVaultSession(): Promise<boolean> {
     if (!vault) return false
     await beforeVaultLock()
     await vault.lock()
+    // Requests accepted while the lock barrier ran must not outlive it either.
+    credentialProviderServer?.onVaultLocked()
     return true
   } finally {
     // Activity can arrive while asynchronous teardown runs; never leave that timer armed.
@@ -886,6 +901,8 @@ if (hasSingleInstanceLock)
             // The relaunch that follows replaces the renderer, so it is not reloaded here.
             beforeActivation: async () => {
               await lockVaultSession()
+              // The next account's vault must not inherit this account's AutoFill suggestions.
+              await credentialIdentitySync?.clear()
             },
             afterCommitRelaunch: () => {
               app.relaunch()
@@ -1156,6 +1173,28 @@ if (hasSingleInstanceLock)
       })
     }
 
+    const credentialProviderNative = loadCredentialProviderNative({
+      platform: process.platform,
+      isPackaged: app.isPackaged,
+      resourcesPath: process.resourcesPath
+    })
+    if (credentialProviderNative) {
+      credentialIdentitySync = new CredentialIdentitySync({
+        native: credentialProviderNative,
+        vault
+      })
+      credentialProviderServer = new CredentialProviderServer({
+        socketPath: credentialProviderSocketPath(),
+        vault,
+        verifyPeer: (fd) =>
+          credentialProviderNative.verifyPeer(fd, CREDENTIAL_PROVIDER_PEER_REQUIREMENT),
+        focusMainWindowForUnlock: showOrCreateMainWindow
+      })
+      void credentialProviderServer.start().catch(() => {
+        console.error('[credential-provider] socket server failed to start')
+      })
+    }
+
     const trustedAutofillPermissionSender = (event: Electron.IpcMainInvokeEvent): boolean => {
       const window = mainWindow
       return Boolean(
@@ -1203,6 +1242,7 @@ if (hasSingleInstanceLock)
       errorLog,
       afterSetup: async () => {
         passkeyCeremonyService?.onVaultMutation()
+        credentialIdentitySync?.schedule()
         await refreshSshAgentAfterUnlock().catch(() => undefined)
         scheduleSshAgentLifecycle()
       },
@@ -1225,6 +1265,7 @@ if (hasSingleInstanceLock)
       },
       afterMutation: () => {
         passkeyCeremonyService?.onVaultMutation()
+        credentialIdentitySync?.schedule()
         autoSync?.requestImmediate()
         refreshSshAgentAfterVaultChange()
       },
@@ -1289,6 +1330,8 @@ function disposeServices(): void {
   autofillShortcutRegistration.dispose()
   autofillCoordinator?.dispose()
   autofillCoordinator = null
+  credentialIdentitySync?.dispose()
+  credentialIdentitySync = null
   autofillAdapter = null
   const quickWindow = autofillWindow
   autofillWindow = null
@@ -1369,13 +1412,16 @@ app.on('before-quit', (event) => {
     // Continue into the bounded shutdown even if a best-effort cancellation hook fails.
   }
   const agentServer = sshAgentServer
+  const providerServer = credentialProviderServer
   const notifications = serverNotifications
   const restoreService = portability
   sshAgentServer = null
+  credentialProviderServer = null
   serverNotifications = null
   portability = null
   shutdownPending = waitForShutdownTasks([
     () => agentServer?.stop(),
+    () => providerServer?.dispose(),
     () => notifications?.dispose(),
     () => restoreService?.disposeNativeRestoreSession()
   ]).then(finishShutdown, finishShutdown)
