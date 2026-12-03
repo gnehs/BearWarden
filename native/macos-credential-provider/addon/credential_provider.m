@@ -125,18 +125,49 @@ static bool ReadInteger(napi_env env, napi_value value, double minimum, double m
   return true;
 }
 
-static ASPasswordCredentialIdentity *ReadIdentity(napi_env env, napi_value value) {
-  napi_valuetype valueType;
-  if (napi_typeof(env, value, &valueType) != napi_ok || valueType != napi_object) return nil;
+static bool ReadRank(napi_env env, napi_value object, NSInteger *out) {
+  napi_value value;
+  double rank;
+  if (napi_get_named_property(env, object, "rank", &value) != napi_ok ||
+      !ReadInteger(env, value, (double)NSIntegerMin, (double)NSIntegerMax, &rank)) {
+    return false;
+  }
+  *out = (NSInteger)rank;
+  return true;
+}
+
+// Strict base64url without padding: canonical encodings only, so one value has one spelling.
+static NSData *DecodeBase64URL(NSString *string, NSUInteger minimumLength, NSUInteger maximumLength) {
+  if (string == nil || string.length % 4 == 1) return nil;
+  NSCharacterSet *invalid =
+      [[NSCharacterSet characterSetWithCharactersInString:
+                           @"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"] invertedSet];
+  if ([string rangeOfCharacterFromSet:invalid].location != NSNotFound) return nil;
+  NSMutableString *base64 = [[string stringByReplacingOccurrencesOfString:@"-" withString:@"+"] mutableCopy];
+  [base64 replaceOccurrencesOfString:@"_" withString:@"/" options:0 range:NSMakeRange(0, base64.length)];
+  while (base64.length % 4 != 0) [base64 appendString:@"="];
+  NSData *data = [[NSData alloc] initWithBase64EncodedString:base64 options:0];
+  if (data == nil || data.length < minimumLength || data.length > maximumLength ||
+      ![[data base64EncodedStringWithOptions:0] isEqualToString:base64]) {
+    return nil;
+  }
+  return data;
+}
+
+static bool IsRelyingPartyIdentifier(NSString *identifier) {
+  if (identifier.length == 0 || identifier.length > 253) return false;
+  NSCharacterSet *invalid =
+      [[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyz0123456789.-"] invertedSet];
+  return [identifier rangeOfCharacterFromSet:invalid].location == NSNotFound;
+}
+
+static id<ASCredentialIdentity> ReadPasswordIdentity(napi_env env, napi_value value) {
   NSString *type = ReadStringProperty(env, value, "type");
   NSString *identifier = ReadStringProperty(env, value, "identifier");
   NSString *user = ReadStringProperty(env, value, "user");
   NSString *recordIdentifier = ReadStringProperty(env, value, "recordIdentifier");
-  napi_value rankValue;
-  double rank;
-  if (identifier.length == 0 || user == nil || recordIdentifier.length == 0 ||
-      napi_get_named_property(env, value, "rank", &rankValue) != napi_ok ||
-      !ReadInteger(env, rankValue, (double)NSIntegerMin, (double)NSIntegerMax, &rank)) {
+  NSInteger rank;
+  if (identifier.length == 0 || user == nil || recordIdentifier.length == 0 || !ReadRank(env, value, &rank)) {
     return nil;
   }
   ASCredentialServiceIdentifierType serviceType;
@@ -153,8 +184,38 @@ static ASPasswordCredentialIdentity *ReadIdentity(napi_env env, napi_value value
       [[ASPasswordCredentialIdentity alloc] initWithServiceIdentifier:service
                                                                  user:user
                                                      recordIdentifier:recordIdentifier];
-  identity.rank = (NSInteger)rank;
+  identity.rank = rank;
   return identity;
+}
+
+static id<ASCredentialIdentity> ReadPasskeyIdentity(napi_env env, napi_value value) {
+  NSString *rpId = ReadStringProperty(env, value, "rpId");
+  NSString *userName = ReadStringProperty(env, value, "userName");
+  NSData *credentialId = DecodeBase64URL(ReadStringProperty(env, value, "credentialId"), 1, 1023);
+  NSData *userHandle = DecodeBase64URL(ReadStringProperty(env, value, "userHandle"), 1, 64);
+  NSString *recordIdentifier = ReadStringProperty(env, value, "recordIdentifier");
+  NSInteger rank;
+  if (!IsRelyingPartyIdentifier(rpId) || userName == nil || credentialId == nil || userHandle == nil ||
+      recordIdentifier.length == 0 || !ReadRank(env, value, &rank)) {
+    return nil;
+  }
+  ASPasskeyCredentialIdentity *identity =
+      [[ASPasskeyCredentialIdentity alloc] initWithRelyingPartyIdentifier:rpId
+                                                                 userName:userName
+                                                             credentialID:credentialId
+                                                               userHandle:userHandle
+                                                         recordIdentifier:recordIdentifier];
+  identity.rank = rank;
+  return identity;
+}
+
+static id<ASCredentialIdentity> ReadIdentity(napi_env env, napi_value value) {
+  napi_valuetype valueType;
+  if (napi_typeof(env, value, &valueType) != napi_ok || valueType != napi_object) return nil;
+  NSString *kind = ReadStringProperty(env, value, "kind");
+  if ([kind isEqualToString:@"password"]) return ReadPasswordIdentity(env, value);
+  if ([kind isEqualToString:@"passkey"]) return ReadPasskeyIdentity(env, value);
+  return nil;
 }
 
 static napi_value GetState(napi_env env, napi_callback_info info) {
@@ -185,11 +246,11 @@ static napi_value ReplaceIdentities(napi_env env, napi_callback_info info) {
       napi_get_array_length(env, argv[0], &count) != napi_ok) {
     return RejectedPromise(env, "internal");
   }
-  NSMutableArray<ASPasswordCredentialIdentity *> *identities = [NSMutableArray arrayWithCapacity:count];
+  NSMutableArray<id<ASCredentialIdentity>> *identities = [NSMutableArray arrayWithCapacity:count];
   for (uint32_t index = 0; index < count; index++) {
     napi_value element;
     if (napi_get_element(env, argv[0], index, &element) != napi_ok) return RejectedPromise(env, "internal");
-    ASPasswordCredentialIdentity *identity = ReadIdentity(env, element);
+    id<ASCredentialIdentity> identity = ReadIdentity(env, element);
     if (identity == nil) return RejectedPromise(env, "internal");
     [identities addObject:identity];
   }
