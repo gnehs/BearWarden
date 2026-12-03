@@ -39,6 +39,7 @@ brew install --cask gnehs/tap/bearwarden
 - 資料夾的新增、重新命名、排序與刪除
 - 拖放登入項目到資料夾，以及鍵盤可操作的移動選單
 - 全域搜尋、收藏、使用頻率、最近使用與最近修改排序
+- macOS 系統自動填寫來源（簽章版、macOS 14 以上）：在「系統設定 → 一般 → 自動填寫與密碼」啟用 BearWarden 後，可在 Safari 與原生 App 填入密碼，並在 Safari 與 Chrome 建立和使用通行密鑰；在系統視窗選好的通行密鑰會直接進入 Touch ID 驗證。
 - macOS 實驗性 `Ctrl+\\` 跨瀏覽器自動填入：以使用者授權的 Accessibility 讀取 Safari、Chrome、Edge、Arc、Brave、Vivaldi、Opera 或 Firefox 目前網址，單筆直接填入、多筆顯示鍵盤可操作的快速選擇器；填入前會重驗瀏覽器簽章、網址、欄位位置與密碼欄語意，無固定官方簽章的 Chromium 社群 build 不在支援範圍
 - 密碼預設遮蔽、明確揭露、複製及開啟網站
 - 產生 Bitwarden 相容的一次性驗證碼，支援 Base32、`otpauth://` 自訂演算法／位數／週期與 Steam Guard；無效或未來格式仍可原樣同步
@@ -120,7 +121,7 @@ Cloud 與支援中的 Vaultwarden 版本執行相容測試。
 主密碼不會寫入 BearWarden 密碼庫或設定；只在登入或解鎖時於主程序記憶體使用，
 衍生金鑰在鎖定時清除。登入 token、同步設定與 ID 對應只存放在已加密的本機密碼庫內。
 
-目前同步範圍包含個人密碼庫的 items、folders、封存、垃圾桶、附件、文字 Send、檔案 Send metadata 與 Direct multipart 建立／上傳／下載、帳號等效網域，以及 Organizations、provider Organizations、Collections 與共享 cipher 的只讀鏡像。同步也會優先讀取 `PoliciesNew`（必要時回退 legacy `Policies`），並在受影響的操作邊界執行 Password Generator、Remove Unlock with PIN、Disable Send、Disable Personal Vault Export、Organization Data Ownership、Restricted Item Types 與 Maximum Vault Timeout 政策。檔案 Send 建立後的編輯、Azure 檔案 Send transport、獨立公開接收頁與進階接收者驗證尚不支援。Emergency Access 目前可讀取 trusted／granted 狀態，但不會執行邀請、接管或金鑰輪替。附件 metadata 以 server 為準，支援安全上傳、下載、刪除及 legacy Fix；等效網域可在設定頁編輯自訂群組及排除伺服器內建群組。組織頁可依組織與 Collection 篩選共享項目，密碼可見性由 server 權限決定，shared item 不會進入個人 merge 或寫入流程。主程序會連線至官方 SignalR MessagePack notification hub，忽略本裝置事件，並在遠端變更、首次連線與重連後要求 authoritative full sync；目前尚未套用官方客戶端逐事件更新 cipher／folder／Send 的 incremental sync。通知服務停用或暫時無法連線不會妨礙手動同步。Passkey 可安全同步、顯示與刪除，且已有 provider-neutral create/get 核准流程，但目前沒有已簽署的瀏覽器或作業系統 provider transport 可讓外部網站呼叫。同步的自訂欄位可在項目詳情安全地顯示與編輯。不支援的 cipher type 與不相容的帳號模式會 fail closed，顯示原因明確且已去敏感資訊的診斷報告，不會再被靜默略過或暴露伺服器資料。附件主要流程已有自動化 fixture 覆蓋，但 live server 相容驗證仍是後續工作。完整支援矩陣、實作邊界與後續順序記錄於 [`docs/vaultwarden-feature-gap.md`](docs/vaultwarden-feature-gap.md)。
+目前同步範圍包含個人密碼庫的 items、folders、封存、垃圾桶、附件、文字 Send、檔案 Send metadata 與 Direct multipart 建立／上傳／下載、帳號等效網域，以及 Organizations、provider Organizations、Collections 與共享 cipher 的只讀鏡像。同步也會優先讀取 `PoliciesNew`（必要時回退 legacy `Policies`），並在受影響的操作邊界執行 Password Generator、Remove Unlock with PIN、Disable Send、Disable Personal Vault Export、Organization Data Ownership、Restricted Item Types 與 Maximum Vault Timeout 政策。檔案 Send 建立後的編輯、Azure 檔案 Send transport、獨立公開接收頁與進階接收者驗證尚不支援。Emergency Access 目前可讀取 trusted／granted 狀態，但不會執行邀請、接管或金鑰輪替。附件 metadata 以 server 為準，支援安全上傳、下載、刪除及 legacy Fix；等效網域可在設定頁編輯自訂群組及排除伺服器內建群組。組織頁可依組織與 Collection 篩選共享項目，密碼可見性由 server 權限決定，shared item 不會進入個人 merge 或寫入流程。主程序會連線至官方 SignalR MessagePack notification hub，忽略本裝置事件，並在遠端變更、首次連線與重連後要求 authoritative full sync；目前尚未套用官方客戶端逐事件更新 cipher／folder／Send 的 incremental sync。通知服務停用或暫時無法連線不會妨礙手動同步。Passkey 可安全同步、顯示與刪除。macOS 14 以上的簽章版會註冊 AuthenticationServices credential provider，Safari、Chrome 與原生 App 可透過系統自動填寫使用 BearWarden 的密碼與通行密鑰；目前建立通行密鑰時，會加到網址與 RP 相符的既有登入項目。同步的自訂欄位可在項目詳情安全地顯示與編輯。不支援的 cipher type 與不相容的帳號模式會 fail closed，顯示原因明確且已去敏感資訊的診斷報告，不會再被靜默略過或暴露伺服器資料。附件主要流程已有自動化 fixture 覆蓋，但 live server 相容驗證仍是後續工作。完整支援矩陣、實作邊界與後續順序記錄於 [`docs/vaultwarden-feature-gap.md`](docs/vaultwarden-feature-gap.md)。
 更新既有 login 時，direct connector 會保留 BearWarden 未支援的遠端欄位。若兩端同時修改，
 遠端版本會保留為主要項目，本機修改會另建 `(BearWarden conflict)` 副本。
 
