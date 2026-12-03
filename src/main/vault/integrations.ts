@@ -11,14 +11,18 @@ import {
 import { signSshAgentData as createSshAgentSignature } from '../ssh-agent-crypto'
 import { SSH_AGENT_MAX_MESSAGE_LENGTH } from '../ssh-agent-protocol'
 import { createUriMatchBudget, loginUrisMatch } from '../uri-matcher'
-import type {
-  AutofillAuthorizationValidator,
-  AutofillCredentialConsumer,
-  AutofillDiscoveryResult,
-  AutofillExecutionRequest
+import {
+  PASSWORD_PROVIDER_MAX_IDENTIFIER_LENGTH,
+  type AutofillAuthorizationValidator,
+  type AutofillCredentialConsumer,
+  type AutofillDiscoveryResult,
+  type AutofillExecutionRequest,
+  type PasswordProviderIdentity,
+  type PasswordProviderIdentitySnapshot
 } from '../autofill'
 import { validatePasskeyOrigin } from '../passkey-origin-validation'
 import { MAX_URI_LENGTH } from './limits'
+import type { VaultLoginUri } from '../../shared/vault-contract'
 import { assertUuid } from './parse-primitives'
 import { toView, compareText } from './views'
 import {
@@ -46,6 +50,34 @@ import type {
   PasskeyVaultAssertionRequest,
   PasskeyVaultAssertionResult
 } from './types'
+
+/** Maps one stored URI to the identity store's service form, following its match strategy. */
+function passwordProviderService(
+  loginUri: VaultLoginUri
+): Pick<PasswordProviderIdentity, 'type' | 'identifier'> | null {
+  let parsed: URL
+  try {
+    parsed = new URL(loginUri.uri)
+  } catch {
+    return null
+  }
+  if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || !parsed.hostname) {
+    return null
+  }
+  switch (loginUri.match ?? 0) {
+    case 0:
+    case 1:
+      return { type: 'domain', identifier: parsed.hostname }
+    case 2:
+    case 3:
+      return loginUri.uri.length > PASSWORD_PROVIDER_MAX_IDENTIFIER_LENGTH
+        ? null
+        : { type: 'url', identifier: loginUri.uri }
+    case 4:
+    case 5:
+      return null
+  }
+}
 
 /**
  * Credential consumers outside the vault UI: browser autofill, passkey discovery, creation and
@@ -266,6 +298,42 @@ export class VaultIntegrations {
       usedLogin.lastUsedAt = now
       next.updatedAt = now
       await this.core.commit(next, generation)
+    })
+  }
+
+  /**
+   * Metadata for the macOS credential identity store. Protected (reprompt) items stay out so the
+   * system never suggests a username that the vault UI would hide.
+   */
+  listPasswordProviderIdentities(): Promise<PasswordProviderIdentitySnapshot> {
+    return this.core.exclusive(async () => {
+      const data = this.core.requireData()
+      const identities: PasswordProviderIdentity[] = []
+      for (const login of data.logins) {
+        if (
+          login.type !== 'login' ||
+          login.deletedAt !== null ||
+          login.archivedAt !== null ||
+          login.reprompt === 1
+        ) {
+          continue
+        }
+        const seen = new Set<string>()
+        for (const uri of login.uris) {
+          const service = passwordProviderService(uri)
+          if (!service) continue
+          const key = `${service.type}\n${service.identifier}`
+          if (seen.has(key)) continue
+          seen.add(key)
+          identities.push({
+            ...service,
+            user: login.username,
+            recordIdentifier: login.id,
+            rank: login.usageCount
+          })
+        }
+      }
+      return { generation: this.core.generation, identities }
     })
   }
 

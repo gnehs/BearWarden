@@ -35,3 +35,25 @@ export type AutofillAuthorizationValidator = (
 ) => boolean
 
 export type AutofillCredentialConsumer = (credentials: AutofillCredentials) => Promise<void>
+
+/** Longest service identifier the credential provider protocol accepts or publishes. */
+export const PASSWORD_PROVIDER_MAX_IDENTIFIER_LENGTH = 2048
+
+/**
+ * Metadata-only record for the macOS credential identity store. It carries no password and is
+ * shaped exactly like the native addon's `NativePasswordIdentity`.
+ */
+export interface PasswordProviderIdentity {
+  readonly type: 'domain' | 'url'
+  readonly identifier: string
+  readonly user: string
+  /** The login item id. */
+  readonly recordIdentifier: string
+  /** Larger is preferred: the item's usage count. */
+  readonly rank: number
+}
+
+export interface PasswordProviderIdentitySnapshot {
+  readonly generation: number
+  readonly identities: readonly PasswordProviderIdentity[]
+}

@@ -96,7 +96,8 @@ import type {
   AutofillAuthorizationValidator,
   AutofillCredentialConsumer,
   AutofillDiscoveryResult,
-  AutofillExecutionRequest
+  AutofillExecutionRequest,
+  PasswordProviderIdentitySnapshot
 } from './autofill'
 import type {
   SshAgentVaultIdentity,
@@ -1069,6 +1070,10 @@ export class VaultService {
     consume: AutofillCredentialConsumer
   ): Promise<void> {
     return this.integrations.performAutofill(request, validateAuthorization, consume)
+  }
+
+  listPasswordProviderIdentities(): Promise<PasswordProviderIdentitySnapshot> {
+    return this.integrations.listPasswordProviderIdentities()
   }
 
   discoverPasskeyCredentials(
