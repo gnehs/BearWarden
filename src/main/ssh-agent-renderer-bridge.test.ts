@@ -33,7 +33,9 @@ class FakeWebContents extends EventEmitter {
   }
 }
 
-function harness(options: { timeout?: number; max?: number } = {}): {
+function harness(
+  options: { timeout?: number; max?: number; writeClipboardText?: (text: string) => void } = {}
+): {
   bridge: SshAgentRendererBridge
   webContents: FakeWebContents
   window: { webContents: FakeWebContents; isDestroyed: () => boolean }
@@ -53,7 +55,10 @@ function harness(options: { timeout?: number; max?: number } = {}): {
     getMainWindow: () => window as never,
     focusWindow,
     ...(options.timeout === undefined ? {} : { approvalTimeoutMs: options.timeout }),
-    ...(options.max === undefined ? {} : { maxPendingApprovals: options.max })
+    ...(options.max === undefined ? {} : { maxPendingApprovals: options.max }),
+    ...(options.writeClipboardText === undefined
+      ? {}
+      : { writeClipboardText: options.writeClipboardText })
   })
   bridge.attachWindow(window as never)
   const trustedEvent = { sender: webContents, senderFrame: webContents.mainFrame }
@@ -204,6 +209,32 @@ describe('SshAgentRendererBridge', () => {
     await expect(
       Promise.resolve().then(() => status({ sender: webContents, senderFrame: null }))
     ).rejects.toThrow('BEARWARDEN:INVALID_INPUT')
+    bridge.dispose()
+  })
+
+  it('copies the setup command for its own endpoint and never takes renderer text', async () => {
+    const writeClipboardText = vi.fn()
+    const { bridge, trustedEvent, webContents } = harness({ writeClipboardText })
+    const copy = electronMock.handlers.get('ssh-agent:copy-setup-command')!
+    const status = { enabled: true, running: true, state: 'ready', identityCount: 1 } as const
+
+    bridge.updateStatus({ ...status, endpoint: "/tmp/agent's socket" })
+    await copy(trustedEvent)
+    expect(writeClipboardText).toHaveBeenCalledWith(
+      "export SSH_AUTH_SOCK='/tmp/agent'\\''s socket'"
+    )
+
+    await expect(Promise.resolve().then(() => copy(trustedEvent, 'echo pwned'))).rejects.toThrow(
+      'BEARWARDEN:INVALID_INPUT'
+    )
+    await expect(
+      Promise.resolve().then(() => copy({ sender: webContents, senderFrame: null }))
+    ).rejects.toThrow('BEARWARDEN:INVALID_INPUT')
+    bridge.updateStatus({ ...status, endpoint: '\\\\.\\pipe\\openssh-ssh-agent' })
+    await expect(Promise.resolve().then(() => copy(trustedEvent))).rejects.toThrow(
+      'BEARWARDEN:INVALID_INPUT'
+    )
+    expect(writeClipboardText).toHaveBeenCalledOnce()
     bridge.dispose()
   })
 

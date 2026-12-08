@@ -625,7 +625,7 @@ function SettingsPage({
     clearCopied()
     try {
       if (!sshAgentCommand) return
-      await navigator.clipboard.writeText(sshAgentCommand)
+      await window.bearwarden.sshAgent.copySetupCommand()
       showCopied('ssh-agent-command')
     } catch {
       clearCopied()

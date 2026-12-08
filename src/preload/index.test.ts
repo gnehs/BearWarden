@@ -245,6 +245,7 @@ describe('preload sync API', () => {
   it('exposes exactly the sync namespace methods', () => {
     expect(Object.keys(api.sync)).toEqual([
       'status',
+      'copyDiagnosticReport',
       'connect',
       'unlock',
       'submitDuoCallback',

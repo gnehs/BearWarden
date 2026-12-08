@@ -1,4 +1,5 @@
-import type { BrowserWindow, IpcMainInvokeEvent } from 'electron'
+import { clipboard, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
+import { isWindowsSshAgentEndpoint, sshAgentSocketExportCommand } from '../shared/ssh-agent-command'
 import type {
   SshAgentApprovalPrompt,
   SshAgentApprovalResponse,
@@ -35,6 +36,7 @@ export interface SshAgentRendererBridgeOptions {
   focusWindow: (window: BrowserWindow) => void | Promise<void>
   approvalTimeoutMs?: number
   maxPendingApprovals?: number
+  writeClipboardText?: (text: string) => void
 }
 
 function abortError(): Error {
@@ -140,6 +142,11 @@ export class SshAgentRendererBridge {
         if (input !== undefined) throw publicInvalidInput()
         return cloneStatus(this.statusValue)
       }),
+      handleIpc('ssh-agent:copy-setup-command', (event, input) => {
+        this.assertTrustedSender(event)
+        if (input !== undefined) throw publicInvalidInput()
+        this.copySetupCommand()
+      }),
       handleIpc('ssh-agent:respond-approval', (event, input) => {
         this.assertTrustedSender(event)
         this.respond(parseApprovalResponse(input))
@@ -155,6 +162,18 @@ export class SshAgentRendererBridge {
     window.webContents.on('did-start-loading', this.handleRendererReset)
     window.webContents.on('render-process-gone', this.handleRendererReset)
     window.webContents.on('destroyed', this.handleRendererReset)
+  }
+
+  /** Copies the shell setup for the endpoint main owns; named-pipe endpoints have no command. */
+  private copySetupCommand(): void {
+    const endpoint = this.statusValue.endpoint
+    const command = isWindowsSshAgentEndpoint(endpoint)
+      ? undefined
+      : sshAgentSocketExportCommand(endpoint)
+    if (!command) throw publicInvalidInput()
+    const writeText =
+      this.options.writeClipboardText ?? ((text: string) => clipboard.writeText(text))
+    writeText(command)
   }
 
   updateStatus(status: SshAgentStatus): void {

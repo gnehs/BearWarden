@@ -30,6 +30,7 @@ import {
 import { AppSettingsService } from './app-settings'
 import { AutofillShortcutRegistration } from './autofill-shortcut-registration'
 import { AppUpdaterController } from './app-updater'
+import { registerSyncDiagnosticClipboard } from './sync-diagnostic-clipboard'
 import { EncryptedVaultStore } from './encrypted-vault-store'
 import { EncryptedImageCache } from './encrypted-image-cache'
 import { ErrorLogService } from './error-log'
@@ -114,6 +115,7 @@ let vault: VaultService | null = null
 let portability: VaultPortabilityService | null = null
 let settings: AppSettingsService | null = null
 let appUpdater: AppUpdaterController | null = null
+let disposeSyncDiagnosticClipboard: (() => void) | null = null
 let vaultTimeoutCoordinator: VaultTimeoutCoordinator | null = null
 let autoSync: AutoSyncCoordinator | null = null
 let serverNotifications: BitwardenNotificationCoordinator | null = null
@@ -1327,6 +1329,10 @@ if (hasSingleInstanceLock)
     })
 
     appUpdater = new AppUpdaterController()
+    disposeSyncDiagnosticClipboard = registerSyncDiagnosticClipboard({
+      getMainWindow: () => mainWindow,
+      appVersion: app.getVersion()
+    })
     mainWindow = createWindow()
     mainInitializationComplete = true
     if (pendingMainWindowRequest) {
@@ -1381,6 +1387,8 @@ function disposeServices(): void {
   settings?.dispose()
   appUpdater?.dispose()
   appUpdater = null
+  disposeSyncDiagnosticClipboard?.()
+  disposeSyncDiagnosticClipboard = null
 }
 
 async function waitForShutdownTasks(tasks: Array<() => void | Promise<unknown>>): Promise<void> {

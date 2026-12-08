@@ -2,7 +2,10 @@ import type {
   SyncErrorCode,
   SyncInvalidResponseReason,
   SyncInvalidResponseStage
-} from '../../../shared/vault-contract'
+} from './vault-contract'
+
+/** The renderer-supplied fields; main adds the app version before building the report. */
+export type SyncDiagnosticReportRequest = Omit<SyncDiagnosticInput, 'appVersion'>
 
 export interface SyncDiagnosticInput {
   appVersion?: string

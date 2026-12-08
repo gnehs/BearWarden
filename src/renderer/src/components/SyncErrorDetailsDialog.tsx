@@ -11,7 +11,10 @@ import {
   DialogHeader,
   DialogTitle
 } from '@renderer/components/ui/dialog'
-import { buildSyncDiagnosticReport, type SyncDiagnosticInput } from './sync-error-diagnostics'
+import {
+  buildSyncDiagnosticReport,
+  type SyncDiagnosticInput
+} from '../../../shared/sync-diagnostic-report'
 
 type CopyState = 'idle' | 'copied' | 'error'
 
@@ -66,7 +69,13 @@ export function SyncErrorDetailsDialog({
 
   async function copyReport(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(report)
+      await window.bearwarden.sync.copyDiagnosticReport({
+        code,
+        ...(detail ? { detail } : {}),
+        ...(reason ? { reason } : {}),
+        ...(occurredAt ? { occurredAt } : {}),
+        ...(serverUrl ? { serverUrl } : {})
+      })
       setCopyState('copied')
     } catch {
       setCopyState('error')

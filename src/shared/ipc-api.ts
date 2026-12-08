@@ -1,4 +1,5 @@
 import type { SelectedItemCopyCommand } from './selected-item-shortcuts'
+import type { SyncDiagnosticReportRequest } from './sync-diagnostic-report'
 import type {
   AccountApiKeyCopyRequest,
   AccountApiKeyCopyResult,
@@ -540,6 +541,8 @@ export const IPC_API = {
   },
   sshAgent: {
     status: invoke('ssh-agent:status').returns<SshAgentStatus>(),
+    /** Main writes the setup command for its own endpoint; the renderer supplies no text. */
+    copySetupCommand: invoke('ssh-agent:copy-setup-command').returns(),
     respondApproval: invoke(
       'ssh-agent:respond-approval',
       forward<SshAgentApprovalResponse>
@@ -549,6 +552,11 @@ export const IPC_API = {
   },
   sync: {
     status: invoke('sync:status').returns<SyncStatus>(),
+    /** Main validates the closed diagnostic fields and builds the allowlisted report itself. */
+    copyDiagnosticReport: invoke(
+      'sync:copy-diagnostic-report',
+      forward<SyncDiagnosticReportRequest>
+    ).returns(),
     connect: invoke('sync:connect', forward<SyncConnectRequest>).returns<SyncConnectResponse>(),
     unlock: invoke('sync:unlock', forward<SyncUnlockRequest>).returns<SyncUnlockResponse>(),
     submitDuoCallback: invoke(

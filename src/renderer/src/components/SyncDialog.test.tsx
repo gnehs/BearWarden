@@ -23,7 +23,7 @@ import {
   shouldOfferNewDeviceOtpResend,
   shouldAcceptAccountProfile
 } from './SyncDialog'
-import { buildSyncDiagnosticReport } from './sync-error-diagnostics'
+import { buildSyncDiagnosticReport } from '../../../shared/sync-diagnostic-report'
 
 describe('SyncDialog error diagnostics', () => {
   it('renders a safe reason and stable error code for automatic sync failures', () => {
