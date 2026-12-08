@@ -5,8 +5,6 @@ import { i18n } from '../i18n'
 
 const updateToastId = 'app-update'
 
-export const homebrewUpgradeCommand = 'brew upgrade --cask gnehs/tap/bearwarden'
-
 export function runUpdateAction(action: () => Promise<unknown>): void {
   void action().catch(() => {
     toast.error(i18n._(msg`Unable to perform the update action. Please try again later.`), {

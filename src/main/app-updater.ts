@@ -1,4 +1,4 @@
-import { app, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
+import { app, clipboard, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import electronUpdater, {
   type AppUpdater as ElectronAppUpdater,
   type ProgressInfo,
@@ -11,6 +11,7 @@ import type {
   AppUpdateStatus,
   AppManualUpdateSource
 } from '../shared/vault-contract'
+import { HOMEBREW_UPGRADE_COMMAND } from '../shared/vault-contract'
 import { handleIpc, isTrustedVaultSender, sendIpcEvent, type IpcDisposer } from './typed-ipc'
 
 // electron-updater is CommonJS. Its documented TypeScript ESM interop uses a default import.
@@ -25,6 +26,7 @@ export interface AppUpdaterControllerOptions {
   platform?: NodeJS.Platform
   isAppImage?: boolean
   openExternal?: (url: string) => Promise<unknown>
+  writeClipboardText?: (text: string) => void
 }
 
 /** Owns the main-only updater and exposes a narrow, renderer-safe IPC boundary. */
@@ -34,6 +36,7 @@ export class AppUpdaterController {
   private readonly canAutoInstall: boolean
   private readonly manualUpdateSource: AppManualUpdateSource
   private readonly openExternal: (url: string) => Promise<unknown>
+  private readonly writeClipboardText: (text: string) => void
   private attachedWindow: BrowserWindow | null = null
   private disposed = false
   private readonly ipcDisposers: IpcDisposer[]
@@ -73,6 +76,7 @@ export class AppUpdaterController {
       this.enabled && (platform === 'win32' || (platform === 'linux' && isAppImage))
     this.manualUpdateSource = this.enabled && platform === 'darwin' ? 'homebrew' : 'github'
     this.openExternal = options.openExternal ?? ((url) => shell.openExternal(url))
+    this.writeClipboardText = options.writeClipboardText ?? ((text) => clipboard.writeText(text))
     this.stateValue = Object.freeze({
       status: this.enabled ? 'idle' : 'disabled',
       currentVersion: options.currentVersion ?? app.getVersion(),
@@ -99,6 +103,7 @@ export class AppUpdaterController {
       this.handleAttached('app-update:install', () => this.quitAndInstall()),
       this.handleAttached('app-update:open-release-page', () => this.openReleasePage()),
       this.handleAttached('app-update:open-repository-page', () => this.openRepositoryPage()),
+      this.handleAttached('app-update:copy-homebrew-command', () => this.copyHomebrewCommand()),
       this.handleAttached('app-update:state', () => this.state)
     ]
   }
@@ -163,6 +168,12 @@ export class AppUpdaterController {
     } catch {
       throw new Error('Unable to open repository page')
     }
+  }
+
+  /** The command is a fixed main-owned constant, so the renderer cannot choose clipboard text. */
+  copyHomebrewCommand(): void {
+    if (this.manualUpdateSource !== 'homebrew') throw new Error('Homebrew updates are unavailable')
+    this.writeClipboardText(HOMEBREW_UPGRADE_COMMAND)
   }
 
   dispose(): void {

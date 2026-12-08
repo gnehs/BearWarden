@@ -1880,6 +1880,9 @@ export type AppUpdateStatus =
 
 export type AppManualUpdateSource = 'homebrew' | 'github'
 
+/** Shown in the update dialog and copied by main through `app-update:copy-homebrew-command`. */
+export const HOMEBREW_UPGRADE_COMMAND = 'brew upgrade --cask gnehs/tap/bearwarden'
+
 /** Renderer-safe update metadata. Provider URLs, file paths, and raw errors stay in main. */
 export interface AppUpdateState {
   readonly status: AppUpdateStatus

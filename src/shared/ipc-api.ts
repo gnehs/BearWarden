@@ -739,6 +739,7 @@ export const IPC_API = {
     install: invoke('app-update:install').returns(),
     openReleasePage: invoke('app-update:open-release-page').returns(),
     openRepositoryPage: invoke('app-update:open-repository-page').returns(),
+    copyHomebrewCommand: invoke('app-update:copy-homebrew-command').returns(),
     onStateChanged: event('app-update:state-changed').carries<AppUpdateState>()
   }
 }

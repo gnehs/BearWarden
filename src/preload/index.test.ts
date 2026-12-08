@@ -366,6 +366,7 @@ describe('preload updater API', () => {
       'install',
       'openReleasePage',
       'openRepositoryPage',
+      'copyHomebrewCommand',
       'onStateChanged'
     ])
     await api.updater.state()
@@ -374,6 +375,7 @@ describe('preload updater API', () => {
     await api.updater.install()
     await api.updater.openReleasePage()
     await api.updater.openRepositoryPage()
+    await api.updater.copyHomebrewCommand()
     const unsubscribe = api.updater.onStateChanged(listener)
 
     expect(electronMock.invoke.mock.calls).toEqual([
@@ -382,7 +384,8 @@ describe('preload updater API', () => {
       ['app-update:download'],
       ['app-update:install'],
       ['app-update:open-release-page'],
-      ['app-update:open-repository-page']
+      ['app-update:open-repository-page'],
+      ['app-update:copy-homebrew-command']
     ])
     expect(electronMock.on).toHaveBeenCalledWith('app-update:state-changed', expect.any(Function))
 

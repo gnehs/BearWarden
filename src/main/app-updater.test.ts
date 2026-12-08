@@ -243,18 +243,20 @@ describe('AppUpdaterController', () => {
     expect(JSON.stringify(window.webContents.send.mock.calls)).not.toContain('token=private')
 
     controller.dispose()
-    expect(harness.removeHandler).toHaveBeenCalledTimes(6)
+    expect(harness.removeHandler).toHaveBeenCalledTimes(7)
     expect(harness.updater.removeListener).toHaveBeenCalledTimes(6)
   })
 
   it('checks on macOS but refuses download and install, and opens only the fixed release page', async () => {
     const openExternal = vi.fn(async () => undefined)
+    const writeClipboardText = vi.fn()
     const controller = new AppUpdaterController({
       updater: harness.updater as never,
       isPackaged: true,
       currentVersion: '0.1.1',
       platform: 'darwin',
-      openExternal
+      openExternal,
+      writeClipboardText
     })
     const { window, sender } = createWindow()
     controller.attachWindow(window as never)
@@ -283,6 +285,11 @@ describe('AppUpdaterController', () => {
     expect(openExternal).toHaveBeenCalledWith('https://github.com/gnehs/BearWarden/releases/latest')
     await openRepositoryPage?.(sender)
     expect(openExternal).toHaveBeenCalledWith('https://github.com/gnehs/BearWarden')
+
+    const copyHomebrewCommand = harness.ipcHandlers.get('app-update:copy-homebrew-command')
+    await copyHomebrewCommand?.(sender)
+    expect(writeClipboardText).toHaveBeenCalledWith('brew upgrade --cask gnehs/tap/bearwarden')
+    expect(writeClipboardText).toHaveBeenCalledOnce()
   })
 
   it('keeps non-AppImage Linux packages on the manual release flow', () => {
@@ -296,5 +303,22 @@ describe('AppUpdaterController', () => {
 
     expect(controller.state.canAutoInstall).toBe(false)
     expect(harness.updater.autoInstallOnAppQuit).toBe(false)
+  })
+
+  it('refuses to copy the Homebrew command outside packaged macOS builds', () => {
+    const writeClipboardText = vi.fn()
+    const controller = new AppUpdaterController({
+      updater: harness.updater as never,
+      isPackaged: true,
+      currentVersion: '0.1.1',
+      platform: 'win32',
+      writeClipboardText
+    })
+    const { window, sender } = createWindow()
+    controller.attachWindow(window as never)
+    const copyHomebrewCommand = harness.ipcHandlers.get('app-update:copy-homebrew-command')
+
+    expect(() => copyHomebrewCommand?.(sender)).toThrow('Homebrew updates are unavailable')
+    expect(writeClipboardText).not.toHaveBeenCalled()
   })
 })

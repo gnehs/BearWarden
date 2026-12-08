@@ -3,7 +3,8 @@ import { CircleFadingArrowUp } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from 'zustand'
 import { useCopyFeedback } from '../hooks/use-copy-feedback'
-import { homebrewUpgradeCommand, runUpdateAction } from '../lib/app-update-ui'
+import { HOMEBREW_UPGRADE_COMMAND } from '../../../shared/vault-contract'
+import { runUpdateAction } from '../lib/app-update-ui'
 import { appUpdates } from '../stores/app-update-store'
 import { CopyFeedbackIcon } from './CopyFeedbackIcon'
 import { TooltipIconButton } from './VaultShell-primitives'
@@ -35,7 +36,7 @@ export default function AppUpdateButton(): React.JSX.Element | null {
   async function copyCommand(): Promise<void> {
     clearCopied()
     try {
-      await navigator.clipboard.writeText(homebrewUpgradeCommand)
+      await window.bearwarden.updater.copyHomebrewCommand()
       showCopied(copyKey)
     } catch {
       clearCopied()
@@ -86,7 +87,7 @@ export default function AppUpdateButton(): React.JSX.Element | null {
             <InputGroup>
               <InputGroupInput
                 className="font-mono text-xs"
-                value={homebrewUpgradeCommand}
+                value={HOMEBREW_UPGRADE_COMMAND}
                 readOnly
                 aria-label={t`Homebrew update command`}
                 onFocus={(event) => event.currentTarget.select()}
