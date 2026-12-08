@@ -13,7 +13,7 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:52
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:53
 msgid " · Discoverable"
 msgstr " · 可发现"
 
@@ -208,7 +208,7 @@ msgid "{0} bytes"
 msgstr "{0} 字节"
 
 #. placeholder {0}: field.label
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:147
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:148
 msgid "{0} copied"
 msgstr "已复制 {0}"
 
@@ -283,7 +283,7 @@ msgid "{0} read-only records"
 msgstr "{0} 条只读记录"
 
 #. placeholder {0}: selectedLogin.passwordHistoryCount
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:192
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:193
 msgid "{0} records"
 msgstr "{0} 条记录"
 
@@ -403,7 +403,7 @@ msgstr "{itemCount, plural, one {为 # 个项目选择新位置。这是拖放�
 msgid "{itemTypeLabel} · Drag to move"
 msgstr "{itemTypeLabel} · 拖动以移动"
 
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:315
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:316
 msgid "{label} copied"
 msgstr "已复制 {label}"
 
@@ -443,12 +443,12 @@ msgstr "{pwnCount, plural, one {# 个账号} other {# 个账号}}"
 msgid "{reuseCount, plural, one {Reused # time} other {Reused # times}}"
 msgstr "{reuseCount, plural, one {重复使用 # 次} other {重复使用 # 次}}"
 
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:235
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:233
 msgid "{revealedLabel} is visible and will be hidden automatically in 30 seconds."
 msgstr "{revealedLabel} 当前可见，将在 30 秒后自动隐藏。"
 
 #. placeholder {0}: state.items.length
-#: src/renderer/src/components/VaultShellChrome.tsx:297
+#: src/renderer/src/components/VaultShellChrome.tsx:299
 msgid "{scopeTitle} · {0} items"
 msgstr "{scopeTitle} · {0} 个项目"
 
@@ -805,7 +805,7 @@ msgstr "添加组"
 
 #: src/renderer/src/components/LoginEditor.tsx:1700
 #: src/renderer/src/components/VaultItemListPane.tsx:220
-#: src/renderer/src/components/VaultShellChrome.tsx:208
+#: src/renderer/src/components/VaultShellChrome.tsx:210
 msgid "Add item"
 msgstr "添加项目"
 
@@ -1379,15 +1379,15 @@ msgstr "BearWarden 使用固定的命名管道 <0>\\\\.\\pipe\\openssh-ssh-agent
 msgid "BearWarden uses the selected SSH key only after you approve; the private key and content to sign never leave the main process."
 msgstr "仅在您批准后，BearWarden 才会使用所选 SSH 密钥；私钥和待签名内容绝不会离开主进程。"
 
-#: src/renderer/src/lib/app-update-ui.ts:52
+#: src/renderer/src/lib/app-update-ui.ts:34
 msgid "BearWarden{version} is ready"
 msgstr "BearWarden{version} 已准备就绪"
 
-#: src/renderer/src/lib/app-update-ui.ts:21
+#: src/renderer/src/components/AppUpdateButton.tsx:72
 msgid "BearWarden{version} update available"
 msgstr "BearWarden{version} 有可用更新"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:158
+#: src/renderer/src/components/VaultShellChrome.tsx:159
 msgid "Beta"
 msgstr "测试版"
 
@@ -1687,7 +1687,7 @@ msgstr "检查您的输入后重试。"
 #~ msgid "Check your input."
 #~ msgstr "检查您的输入。"
 
-#: src/renderer/src/lib/app-update-ui.ts:66
+#: src/renderer/src/lib/app-update-ui.ts:48
 msgid "Check your network connection and try again later."
 msgstr "检查网络连接，稍后重试。"
 
@@ -1840,8 +1840,8 @@ msgid "Clear only content written by BearWarden that you have not overwritten."
 msgstr "仅清除由 BearWarden 写入且您尚未覆盖的内容。"
 
 #: src/renderer/src/components/VaultItemListPane.tsx:211
-#: src/renderer/src/components/VaultShellChrome.tsx:190
-#: src/renderer/src/components/VaultShellChrome.tsx:273
+#: src/renderer/src/components/VaultShellChrome.tsx:191
+#: src/renderer/src/components/VaultShellChrome.tsx:275
 msgid "Clear search"
 msgstr "清除搜索"
 
@@ -1878,7 +1878,7 @@ msgid "Close notification"
 msgstr "关闭通知"
 
 #: src/renderer/src/components/VaultShell.tsx:1039
-#: src/renderer/src/components/VaultShellChrome.tsx:135
+#: src/renderer/src/components/VaultShellChrome.tsx:136
 msgid "Close sidebar"
 msgstr "关闭侧边栏"
 
@@ -1919,7 +1919,7 @@ msgstr "集合："
 #: src/renderer/src/components/LoginEditor.tsx:2613
 #: src/renderer/src/components/LoginEditor.tsx:2656
 #: src/renderer/src/components/OrganizationsPage.tsx:284
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:112
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:113
 msgid "Collections"
 msgstr "集合"
 
@@ -2101,6 +2101,7 @@ msgstr "Control 加反斜杠"
 msgid "Control plus Shift plus backslash"
 msgstr "Control 加 Shift 加反斜杠"
 
+#: src/renderer/src/components/AppUpdateButton.tsx:102
 #: src/renderer/src/components/CredentialGeneratorDialog.tsx:514
 #: src/renderer/src/components/Dialogs.tsx:710
 #: src/renderer/src/components/SettingsPage.tsx:1704
@@ -2109,17 +2110,18 @@ msgid "Copied"
 msgstr "已复制"
 
 #: src/renderer/src/components/ApplicationTitlebarMenu.tsx:92
+#: src/renderer/src/components/AppUpdateButton.tsx:102
 #: src/renderer/src/components/CredentialGeneratorDialog.tsx:516
 #: src/renderer/src/components/SettingsPage.tsx:1704
 msgid "Copy"
 msgstr "复制"
 
 #. placeholder {0}: field.label
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:147
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:148
 msgid "Copy {0}"
 msgstr "复制 {0}"
 
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:315
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:316
 msgid "Copy {label}"
 msgstr "复制 {label}"
 
@@ -2138,6 +2140,10 @@ msgstr "复制详细信息"
 #: src/renderer/src/components/CredentialGeneratorDialog.tsx:503
 msgid "Copy generated result"
 msgstr "复制生成结果"
+
+#: src/renderer/src/components/AppUpdateButton.tsx:97
+msgid "Copy Homebrew update command"
+msgstr "复制 Homebrew 更新命令"
 
 #: src/renderer/src/components/VaultItemAccessCards.tsx:206
 msgid "Copy one-time verification code"
@@ -2378,7 +2384,7 @@ msgid "Created"
 msgstr "创建时间"
 
 #. Metadata label showing when this vault item was first created.
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:219
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:220
 msgctxt "item-created"
 msgid "Created"
 msgstr "创建时间"
@@ -2549,8 +2555,8 @@ msgstr "日期不可用"
 msgid "Deauthorize all sessions"
 msgstr "取消所有会话的授权"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:65
-#: src/renderer/src/components/VaultShellChrome.tsx:88
+#: src/renderer/src/components/VaultShellChrome.tsx:66
+#: src/renderer/src/components/VaultShellChrome.tsx:89
 msgid "Decrypting your items…"
 msgstr "正在解密您的项目…"
 
@@ -2785,7 +2791,7 @@ msgid "Download the service list only when requested"
 msgstr "仅在请求时下载服务列表"
 
 #: src/renderer/src/components/AboutPage.tsx:173
-#: src/renderer/src/lib/app-update-ui.ts:34
+#: src/renderer/src/components/AppUpdateButton.tsx:109
 msgid "Download update"
 msgstr "下载更新"
 
@@ -2802,7 +2808,7 @@ msgstr "正在下载"
 msgid "Downloading attachment"
 msgstr "正在下载附件"
 
-#: src/renderer/src/lib/app-update-ui.ts:45
+#: src/renderer/src/lib/app-update-ui.ts:27
 msgid "Downloading BearWarden{version}"
 msgstr "正在下载 BearWarden{version}"
 
@@ -3603,7 +3609,7 @@ msgstr "名字"
 msgid "Go back"
 msgstr "返回"
 
-#: src/renderer/src/lib/app-update-ui.ts:34
+#: src/renderer/src/components/AppUpdateButton.tsx:109
 msgid "Go to download"
 msgstr "前往下载"
 
@@ -3658,13 +3664,13 @@ msgid "Hidden text"
 msgstr "隐藏文本"
 
 #. placeholder {0}: field.label
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:173
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:174
 msgid "Hide {0}"
 msgstr "隐藏 {0}"
 
 #: src/renderer/src/components/LoginEditor.tsx:1581
 #: src/renderer/src/components/RevealableSecretInput.tsx:31
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:342
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:343
 msgid "Hide {label}"
 msgstr "隐藏 {label}"
 
@@ -3708,6 +3714,14 @@ msgstr "历史记录"
 #: src/renderer/src/components/CredentialGeneratorDialog.tsx:846
 msgid "History is shown in plaintext"
 msgstr "历史记录以明文显示"
+
+#: src/renderer/src/components/AppUpdateButton.tsx:91
+msgid "Homebrew update command"
+msgstr "Homebrew 更新命令"
+
+#: src/renderer/src/components/AppUpdateButton.tsx:97
+msgid "Homebrew update command copied"
+msgstr "已复制 Homebrew 更新命令"
 
 #: src/renderer/src/components/LoginEditor.tsx:745
 msgid "Host"
@@ -4005,7 +4019,7 @@ msgid "Last activity"
 msgstr "最后活动"
 
 #. Metadata label showing when this vault item was last modified.
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:211
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:212
 msgid "Last edited"
 msgstr "最后编辑"
 
@@ -4740,7 +4754,7 @@ msgstr "找不到卡面"
 msgid "No Collections are available for this organization."
 msgstr "这个组织目前没有可用的 Collection。"
 
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:89
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:90
 msgid "No content yet"
 msgstr "暂无内容"
 
@@ -4781,7 +4795,7 @@ msgstr "未找到匹配的登录信息"
 msgid "No matching rules found."
 msgstr "未找到匹配的规则。"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:290
+#: src/renderer/src/components/VaultShellChrome.tsx:292
 msgid "No matching vault items"
 msgstr "没有匹配的密码库项目"
 
@@ -4827,7 +4841,7 @@ msgstr "尚无 Send"
 msgid "No shared items"
 msgstr "没有共享项目"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:330
+#: src/renderer/src/components/VaultShellChrome.tsx:332
 msgid "No summary"
 msgstr "无摘要"
 
@@ -4912,11 +4926,11 @@ msgstr "未提供"
 #: src/renderer/src/components/DocumentItemEditorFields.tsx:299
 #: src/renderer/src/components/LoginEditor.tsx:693
 #: src/renderer/src/components/send-ui.ts:51
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:102
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:112
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:114
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:117
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:326
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:103
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:113
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:115
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:118
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:327
 #: src/renderer/src/components/VaultItemDetailViews.tsx:395
 msgid "Not set"
 msgstr "未设置"
@@ -4928,7 +4942,7 @@ msgstr "不受信任"
 
 #: src/renderer/src/components/LoginEditor.tsx:2852
 #: src/renderer/src/components/LoginEditor.tsx:2860
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:84
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:85
 #: src/renderer/src/components/VaultShell.tsx:171
 msgid "Notes"
 msgstr "备注"
@@ -4950,7 +4964,6 @@ msgstr "发生时间"
 #~ msgstr "在 macOS 上，请在“系统设置 → 隐私与安全性 → 辅助功能”中允许 BearWarden。如果自动填充助手出现在列表中，也请允许它。遭到拒绝后，macOS 可能不会再次显示提示。"
 
 #: src/renderer/src/components/AboutPage.tsx:108
-#: src/renderer/src/lib/app-update-ui.ts:28
 msgid "On macOS, update by running brew upgrade --cask gnehs/tap/bearwarden in Terminal. You can also download the latest version from GitHub Releases."
 msgstr "在 macOS 上，请在“终端”中运行 brew upgrade --cask gnehs/tap/bearwarden 进行更新；也可以从 GitHub Releases 下载最新版本。"
 
@@ -5006,7 +5019,7 @@ msgstr "请在登录对话框中重新打开 Duo，并在五分钟内粘贴 Duo 
 msgid "Open Duo approves this sign-in in your browser. When Duo sends you to a page saying you may close the window, copy the full address of that page and paste it here."
 msgstr "“打开 Duo”会在浏览器中批准此次登录。Duo 将你带到提示可以关闭窗口的页面后，请复制该页面的完整网址并粘贴到这里。"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:135
+#: src/renderer/src/components/VaultShellChrome.tsx:136
 msgid "Open sidebar"
 msgstr "打开侧边栏"
 
@@ -5014,7 +5027,7 @@ msgstr "打开侧边栏"
 msgid "Open two-factor authentication setup instructions for {findingName}"
 msgstr "打开 {findingName} 的双重身份验证设置说明"
 
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:202
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:203
 msgid "Open website"
 msgstr "打开网站"
 
@@ -5036,8 +5049,8 @@ msgstr "可选；最多 50 个 UTF-8 字节。"
 
 #. Section heading in the login item editor for organizing the item into a folder and configuring item-level options.
 #: src/renderer/src/components/LoginEditor.tsx:2578
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:106
 #: src/renderer/src/components/VaultItemMetadataCards.tsx:107
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:108
 #: src/renderer/src/components/VaultShell.tsx:714
 msgid "Organization"
 msgstr "组织"
@@ -5135,7 +5148,7 @@ msgid "Partially complete; you can resume later"
 msgstr "部分完成；您可以稍后继续"
 
 #: src/renderer/src/components/PasskeyApprovalDialog.tsx:271
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:36
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:37
 msgid "Passkey"
 msgstr "通行密钥"
 
@@ -5203,13 +5216,13 @@ msgid "Password"
 msgstr "密码"
 
 #: src/renderer/src/components/Dialogs.tsx:631
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:138
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:140
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:139
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:141
 msgid "Password history"
 msgstr "密码历史记录"
 
 #. Metadata label showing when the password in this login item was last changed.
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:229
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:230
 msgid "Password last updated"
 msgstr "密码上次更新"
 
@@ -5435,7 +5448,7 @@ msgstr "隐私和剪贴板"
 #: src/renderer/src/components/LoginEditor.tsx:2487
 #: src/renderer/src/components/LoginEditor.tsx:2506
 #: src/renderer/src/components/VaultItemDetailViews.tsx:256
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:234
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:232
 msgid "Private key"
 msgstr "私钥"
 
@@ -5562,7 +5575,7 @@ msgid "Recently modified"
 msgstr "最近修改"
 
 #. Field label for the last time this vault item was used; this is a usage timestamp, not a recent calendar event.
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:200
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:201
 msgctxt "item-last-used"
 msgid "Recently used"
 msgstr "最近使用时间"
@@ -5801,7 +5814,7 @@ msgid "Resending is now allowed. Select “Sync now” to retry."
 msgstr "现已允许重新发送。选择“立即同步”以重试。"
 
 #: src/renderer/src/components/AboutPage.tsx:182
-#: src/renderer/src/lib/app-update-ui.ts:57
+#: src/renderer/src/lib/app-update-ui.ts:39
 msgid "Restart and install"
 msgstr "重启并安装"
 
@@ -5887,6 +5900,11 @@ msgstr "银行代码"
 #: src/renderer/src/components/EquivalentDomainsDialog.tsx:385
 msgid "Rule {0}"
 msgstr "规则 {0}"
+
+#. Update instructions dialog on macOS. The Homebrew upgrade command is shown in a copyable field below this text.
+#: src/renderer/src/components/AppUpdateButton.tsx:77
+msgid "Run the following command in Terminal to update. You can also download the latest version from GitHub Releases."
+msgstr "请在“终端”中运行以下命令进行更新；也可以从 GitHub Releases 下载最新版本。"
 
 #: src/renderer/src/components/AccountDevicesDialog.tsx:226
 msgid "Safari extension"
@@ -6002,22 +6020,22 @@ msgstr "搜索全局规则"
 msgid "Search logins"
 msgstr "搜索登录项目"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:252
+#: src/renderer/src/components/VaultShellChrome.tsx:254
 msgid "Search names, summaries, websites, and content. Start with > for advanced field-specific search."
 msgstr "搜索名称、摘要、网站和内容。以 > 开头即可按特定字段进行高级搜索。"
 
 #. placeholder {0}: state.items.length
-#: src/renderer/src/components/VaultShellChrome.tsx:296
+#: src/renderer/src/components/VaultShellChrome.tsx:298
 msgid "Search results · {0} items"
 msgstr "搜索结果 · {0} 个项目"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:179
-#: src/renderer/src/components/VaultShellChrome.tsx:251
+#: src/renderer/src/components/VaultShellChrome.tsx:180
+#: src/renderer/src/components/VaultShellChrome.tsx:253
 msgid "Search vault"
 msgstr "搜索密码库"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:173
-#: src/renderer/src/components/VaultShellChrome.tsx:257
+#: src/renderer/src/components/VaultShellChrome.tsx:174
+#: src/renderer/src/components/VaultShellChrome.tsx:259
 msgid "Search vault items"
 msgstr "搜索密码库项目"
 
@@ -6026,11 +6044,11 @@ msgstr "搜索密码库项目"
 #~ msgid "Search vault items, currently {0}"
 #~ msgstr ""
 
-#: src/renderer/src/components/VaultShellChrome.tsx:173
+#: src/renderer/src/components/VaultShellChrome.tsx:174
 msgid "Search vault items, currently {query}"
 msgstr "搜索密码库项目，当前为 {query}"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:263
+#: src/renderer/src/components/VaultShellChrome.tsx:265
 msgid "Search vault; for example, >name:github"
 msgstr "搜索密码库；例如，>name:github"
 
@@ -6039,7 +6057,7 @@ msgid "Searching account breaches"
 msgstr "正在搜索账号泄露"
 
 #: src/renderer/src/components/LoginEditor.tsx:701
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:85
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:86
 #: src/renderer/src/hooks/use-item-type-meta.ts:26
 msgid "Secure note"
 msgstr "安全备注"
@@ -6184,7 +6202,7 @@ msgstr "正在发送登录请求…"
 msgid "Sends"
 msgstr "Sends"
 
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:234
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:232
 msgid "Sensitive data"
 msgstr "敏感数据"
 
@@ -6317,13 +6335,13 @@ msgid "Shorten the domain content and use commas or line breaks to separate each
 msgstr "缩短域名内容，并使用逗号或换行符分隔每一行。"
 
 #. placeholder {0}: field.label
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:173
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:174
 msgid "Show {0}"
 msgstr "显示 {0}"
 
 #: src/renderer/src/components/LoginEditor.tsx:1581
 #: src/renderer/src/components/RevealableSecretInput.tsx:31
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:342
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:343
 msgid "Show {label}"
 msgstr "显示 {label}"
 
@@ -6353,7 +6371,7 @@ msgstr "在 Finder 中显示"
 msgid "Show master password"
 msgstr "显示主密码"
 
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:185
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:186
 msgid "Show password in large type"
 msgstr "以大字号显示密码"
 
@@ -6834,7 +6852,7 @@ msgstr "全局自动填充快捷键已被其他应用使用。请先在该应用
 msgid "The HIBP network request or response validation failed, so this result is unknown. BearWarden will not mark any login item as safe because of this failure."
 msgstr "HIBP 网络请求或响应验证失败，因此此结果未知。BearWarden 不会因这项失败而将任何登录项目标记为安全。"
 
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:326
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:323
 msgid "The hidden field is visible and will be hidden automatically in 30 seconds."
 msgstr "隐藏字段当前可见，将在 30 秒后自动隐藏。"
 
@@ -6917,7 +6935,7 @@ msgstr "两次输入的主密码不一致。"
 msgid "The new master passwords do not match."
 msgstr "两次输入的新主密码不一致。"
 
-#: src/renderer/src/lib/app-update-ui.ts:55
+#: src/renderer/src/lib/app-update-ui.ts:37
 msgid "The new version will be installed after restarting."
 msgstr "重启后将安装新版本。"
 
@@ -7394,7 +7412,7 @@ msgstr "这包括当前设备。每台设备都必须重新登录，并在已激
 msgid "This installation format must be downloaded manually from GitHub Releases."
 msgstr "必须从 GitHub Releases 手动下载此安装格式。"
 
-#: src/renderer/src/lib/app-update-ui.ts:31
+#: src/renderer/src/components/AppUpdateButton.tsx:82
 msgid "This installation format must currently be downloaded manually from GitHub Releases."
 msgstr "目前必须从 GitHub Releases 手动下载此安装格式。"
 
@@ -7850,7 +7868,7 @@ msgstr "无法禁用 PIN 解锁。"
 msgid "Unable to display this history entry. The item may have changed elsewhere."
 msgstr "无法显示此历史记录条目。该项目可能已在其他位置更改。"
 
-#: src/renderer/src/lib/app-update-ui.ts:64
+#: src/renderer/src/lib/app-update-ui.ts:46
 msgid "Unable to download update"
 msgstr "无法下载更新"
 
@@ -7894,7 +7912,7 @@ msgstr "无法打开双重身份验证设置说明"
 #~ msgid "Unable to open the vault with biometric authentication. Enter your master password."
 #~ msgstr "无法使用生物识别验证打开密码库。请输入主密码。"
 
-#: src/renderer/src/lib/app-update-ui.ts:10
+#: src/renderer/src/lib/app-update-ui.ts:12
 msgid "Unable to perform the update action. Please try again later."
 msgstr "无法运行更新操作。请稍后重试。"
 
@@ -8026,8 +8044,8 @@ msgid "Unarchived {affectedCount} items."
 msgstr "已取消归档 {affectedCount} 个项目。"
 
 #: src/renderer/src/components/SettingsPage.tsx:1190
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:109
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:116
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:110
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:117
 msgid "Unavailable"
 msgstr "不可用"
 
@@ -8152,7 +8170,7 @@ msgid "Unlocked and synced. {summary}."
 msgstr "已解锁并同步。{summary}。"
 
 #: src/renderer/src/components/LoginEditor.tsx:2994
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:312
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:313
 msgid "Unnamed field"
 msgstr "未命名字段"
 
@@ -8161,7 +8179,7 @@ msgid "Unnamed security key"
 msgstr "未命名安全密钥"
 
 #: src/renderer/src/components/LoginEditor.tsx:2043
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:47
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:48
 msgid "Unnamed user"
 msgstr "未命名用户"
 
@@ -8190,6 +8208,7 @@ msgid "Up to date"
 msgstr "已是最新版本"
 
 #: src/renderer/src/components/AboutPage.tsx:87
+#: src/renderer/src/components/AppUpdateButton.tsx:62
 msgid "Update available"
 msgstr "有可用更新"
 
@@ -8460,7 +8479,7 @@ msgstr "查看条目"
 msgid "View items, hide passwords"
 msgstr "查看条目，隐藏密码"
 
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:147
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:148
 msgid "View password history"
 msgstr "查看密码历史记录"
 
@@ -8546,7 +8565,7 @@ msgstr "网站已移动到第 {0} 个位置，共 {1} 个。"
 #~ msgid "Website not set"
 #~ msgstr "未设置网站"
 
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:363
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:358
 msgid "Website opened."
 msgstr "已打开网站。"
 
@@ -8580,7 +8599,7 @@ msgstr "激活后，BearWarden 可能会在 Windows 远程桌面、屏幕共享�
 msgid "When the app restarts"
 msgstr "应用重启时"
 
-#: src/renderer/src/lib/app-update-ui.ts:25
+#: src/renderer/src/components/AppUpdateButton.tsx:75
 msgid "When the download is complete, you can choose when to restart and install."
 msgstr "下载完成后，您可以选择何时重启并安装。"
 
@@ -8631,7 +8650,7 @@ msgstr "每次最多可移动 {MAX_LOGIN_BATCH_IDS} 个条目。"
 msgid "You can process up to {MAX_LOGIN_BATCH_IDS} items at a time."
 msgstr "每次最多可处理 {MAX_LOGIN_BATCH_IDS} 个条目。"
 
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:63
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:64
 msgid "You can safely delete passkeys while editing the item. Private key material is never sent to the renderer."
 msgstr "编辑条目时，您可安全删除通行密钥。私钥材料绝不会发送到渲染进程。"
 

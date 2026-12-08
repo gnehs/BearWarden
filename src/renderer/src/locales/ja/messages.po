@@ -13,7 +13,7 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:52
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:53
 msgid " · Discoverable"
 msgstr " ・検出可能"
 
@@ -208,7 +208,7 @@ msgid "{0} bytes"
 msgstr "{0} バイト"
 
 #. placeholder {0}: field.label
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:147
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:148
 msgid "{0} copied"
 msgstr "{0} をコピーしました"
 
@@ -283,7 +283,7 @@ msgid "{0} read-only records"
 msgstr "読み取り専用レコード {0} 件"
 
 #. placeholder {0}: selectedLogin.passwordHistoryCount
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:192
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:193
 msgid "{0} records"
 msgstr "レコード {0} 件"
 
@@ -403,7 +403,7 @@ msgstr "{itemCount, plural, one {アイテム # 件の新しい場所を選択�
 msgid "{itemTypeLabel} · Drag to move"
 msgstr "{itemTypeLabel} ・ドラッグして移動"
 
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:315
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:316
 msgid "{label} copied"
 msgstr "{label} をコピーしました"
 
@@ -443,12 +443,12 @@ msgstr "{pwnCount, plural, one {アカウント # 件} other {アカウント # 
 msgid "{reuseCount, plural, one {Reused # time} other {Reused # times}}"
 msgstr "{reuseCount, plural, one {# 回再利用} other {# 回再利用}}"
 
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:235
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:233
 msgid "{revealedLabel} is visible and will be hidden automatically in 30 seconds."
 msgstr "{revealedLabel} は表示中で、30 秒後に自動的に非表示になります。"
 
 #. placeholder {0}: state.items.length
-#: src/renderer/src/components/VaultShellChrome.tsx:297
+#: src/renderer/src/components/VaultShellChrome.tsx:299
 msgid "{scopeTitle} · {0} items"
 msgstr "{scopeTitle} ・{0} 件のアイテム"
 
@@ -805,7 +805,7 @@ msgstr "グループを追加"
 
 #: src/renderer/src/components/LoginEditor.tsx:1700
 #: src/renderer/src/components/VaultItemListPane.tsx:220
-#: src/renderer/src/components/VaultShellChrome.tsx:208
+#: src/renderer/src/components/VaultShellChrome.tsx:210
 msgid "Add item"
 msgstr "アイテムを追加"
 
@@ -1379,15 +1379,15 @@ msgstr "BearWarden は固定の名前付きパイプ <0>\\\\.\\pipe\\openssh-ssh
 msgid "BearWarden uses the selected SSH key only after you approve; the private key and content to sign never leave the main process."
 msgstr "BearWarden は承認後にのみ選択した SSH キーを使用します。秘密鍵と署名対象の内容がメインプロセスの外部に出ることはありません。"
 
-#: src/renderer/src/lib/app-update-ui.ts:52
+#: src/renderer/src/lib/app-update-ui.ts:34
 msgid "BearWarden{version} is ready"
 msgstr "BearWarden{version} の準備ができました"
 
-#: src/renderer/src/lib/app-update-ui.ts:21
+#: src/renderer/src/components/AppUpdateButton.tsx:72
 msgid "BearWarden{version} update available"
 msgstr "BearWarden{version} の更新を利用できます"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:158
+#: src/renderer/src/components/VaultShellChrome.tsx:159
 msgid "Beta"
 msgstr "ベータ"
 
@@ -1687,7 +1687,7 @@ msgstr "入力内容を確認して、もう一度お試しください。"
 #~ msgid "Check your input."
 #~ msgstr "入力内容を確認してください。"
 
-#: src/renderer/src/lib/app-update-ui.ts:66
+#: src/renderer/src/lib/app-update-ui.ts:48
 msgid "Check your network connection and try again later."
 msgstr "ネットワーク接続を確認して、後でもう一度お試しください。"
 
@@ -1840,8 +1840,8 @@ msgid "Clear only content written by BearWarden that you have not overwritten."
 msgstr "上書きしていない BearWarden によって書き込まれた内容のみをクリアします。"
 
 #: src/renderer/src/components/VaultItemListPane.tsx:211
-#: src/renderer/src/components/VaultShellChrome.tsx:190
-#: src/renderer/src/components/VaultShellChrome.tsx:273
+#: src/renderer/src/components/VaultShellChrome.tsx:191
+#: src/renderer/src/components/VaultShellChrome.tsx:275
 msgid "Clear search"
 msgstr "検索をクリア"
 
@@ -1878,7 +1878,7 @@ msgid "Close notification"
 msgstr "通知を閉じる"
 
 #: src/renderer/src/components/VaultShell.tsx:1039
-#: src/renderer/src/components/VaultShellChrome.tsx:135
+#: src/renderer/src/components/VaultShellChrome.tsx:136
 msgid "Close sidebar"
 msgstr "サイドバーを閉じる"
 
@@ -1919,7 +1919,7 @@ msgstr "コレクション:"
 #: src/renderer/src/components/LoginEditor.tsx:2613
 #: src/renderer/src/components/LoginEditor.tsx:2656
 #: src/renderer/src/components/OrganizationsPage.tsx:284
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:112
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:113
 msgid "Collections"
 msgstr "コレクション"
 
@@ -2101,6 +2101,7 @@ msgstr "Control、バックスラッシュ"
 msgid "Control plus Shift plus backslash"
 msgstr "Control、Shift、バックスラッシュ"
 
+#: src/renderer/src/components/AppUpdateButton.tsx:102
 #: src/renderer/src/components/CredentialGeneratorDialog.tsx:514
 #: src/renderer/src/components/Dialogs.tsx:710
 #: src/renderer/src/components/SettingsPage.tsx:1704
@@ -2109,17 +2110,18 @@ msgid "Copied"
 msgstr "コピーしました"
 
 #: src/renderer/src/components/ApplicationTitlebarMenu.tsx:92
+#: src/renderer/src/components/AppUpdateButton.tsx:102
 #: src/renderer/src/components/CredentialGeneratorDialog.tsx:516
 #: src/renderer/src/components/SettingsPage.tsx:1704
 msgid "Copy"
 msgstr "コピー"
 
 #. placeholder {0}: field.label
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:147
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:148
 msgid "Copy {0}"
 msgstr "{0} をコピー"
 
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:315
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:316
 msgid "Copy {label}"
 msgstr "{label} をコピー"
 
@@ -2138,6 +2140,10 @@ msgstr "詳細をコピー"
 #: src/renderer/src/components/CredentialGeneratorDialog.tsx:503
 msgid "Copy generated result"
 msgstr "生成結果をコピー"
+
+#: src/renderer/src/components/AppUpdateButton.tsx:97
+msgid "Copy Homebrew update command"
+msgstr "Homebrew のアップデートコマンドをコピー"
 
 #: src/renderer/src/components/VaultItemAccessCards.tsx:206
 msgid "Copy one-time verification code"
@@ -2378,7 +2384,7 @@ msgid "Created"
 msgstr "作成日時"
 
 #. Metadata label showing when this vault item was first created.
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:219
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:220
 msgctxt "item-created"
 msgid "Created"
 msgstr "作成日時"
@@ -2549,8 +2555,8 @@ msgstr "日付を取得できません"
 msgid "Deauthorize all sessions"
 msgstr "すべてのセッションを無効化"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:65
-#: src/renderer/src/components/VaultShellChrome.tsx:88
+#: src/renderer/src/components/VaultShellChrome.tsx:66
+#: src/renderer/src/components/VaultShellChrome.tsx:89
 msgid "Decrypting your items…"
 msgstr "項目を復号しています…"
 
@@ -2785,7 +2791,7 @@ msgid "Download the service list only when requested"
 msgstr "要求された場合にのみサービスリストをダウンロード"
 
 #: src/renderer/src/components/AboutPage.tsx:173
-#: src/renderer/src/lib/app-update-ui.ts:34
+#: src/renderer/src/components/AppUpdateButton.tsx:109
 msgid "Download update"
 msgstr "更新をダウンロード"
 
@@ -2802,7 +2808,7 @@ msgstr "ダウンロード中"
 msgid "Downloading attachment"
 msgstr "添付ファイルをダウンロード中"
 
-#: src/renderer/src/lib/app-update-ui.ts:45
+#: src/renderer/src/lib/app-update-ui.ts:27
 msgid "Downloading BearWarden{version}"
 msgstr "BearWarden{version}をダウンロード中"
 
@@ -3603,7 +3609,7 @@ msgstr "名"
 msgid "Go back"
 msgstr "戻る"
 
-#: src/renderer/src/lib/app-update-ui.ts:34
+#: src/renderer/src/components/AppUpdateButton.tsx:109
 msgid "Go to download"
 msgstr "ダウンロードページを開く"
 
@@ -3658,13 +3664,13 @@ msgid "Hidden text"
 msgstr "非表示のテキスト"
 
 #. placeholder {0}: field.label
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:173
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:174
 msgid "Hide {0}"
 msgstr "{0} を非表示"
 
 #: src/renderer/src/components/LoginEditor.tsx:1581
 #: src/renderer/src/components/RevealableSecretInput.tsx:31
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:342
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:343
 msgid "Hide {label}"
 msgstr "{label} を非表示"
 
@@ -3708,6 +3714,14 @@ msgstr "履歴"
 #: src/renderer/src/components/CredentialGeneratorDialog.tsx:846
 msgid "History is shown in plaintext"
 msgstr "履歴は平文で表示されます"
+
+#: src/renderer/src/components/AppUpdateButton.tsx:91
+msgid "Homebrew update command"
+msgstr "Homebrew のアップデートコマンド"
+
+#: src/renderer/src/components/AppUpdateButton.tsx:97
+msgid "Homebrew update command copied"
+msgstr "Homebrew のアップデートコマンドをコピーしました"
 
 #: src/renderer/src/components/LoginEditor.tsx:745
 msgid "Host"
@@ -4005,7 +4019,7 @@ msgid "Last activity"
 msgstr "最終アクティビティ"
 
 #. Metadata label showing when this vault item was last modified.
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:211
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:212
 msgid "Last edited"
 msgstr "最終編集"
 
@@ -4740,7 +4754,7 @@ msgstr "カード券面が見つかりません"
 msgid "No Collections are available for this organization."
 msgstr "この組織で利用可能な Collection はありません。"
 
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:89
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:90
 msgid "No content yet"
 msgstr "コンテンツはまだありません"
 
@@ -4781,7 +4795,7 @@ msgstr "一致するログインは見つかりませんでした"
 msgid "No matching rules found."
 msgstr "一致するルールは見つかりませんでした。"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:290
+#: src/renderer/src/components/VaultShellChrome.tsx:292
 msgid "No matching vault items"
 msgstr "一致する保管庫アイテムはありません"
 
@@ -4827,7 +4841,7 @@ msgstr "Send はまだありません"
 msgid "No shared items"
 msgstr "共有アイテムはありません"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:330
+#: src/renderer/src/components/VaultShellChrome.tsx:332
 msgid "No summary"
 msgstr "概要なし"
 
@@ -4912,11 +4926,11 @@ msgstr "指定されていません"
 #: src/renderer/src/components/DocumentItemEditorFields.tsx:299
 #: src/renderer/src/components/LoginEditor.tsx:693
 #: src/renderer/src/components/send-ui.ts:51
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:102
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:112
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:114
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:117
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:326
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:103
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:113
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:115
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:118
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:327
 #: src/renderer/src/components/VaultItemDetailViews.tsx:395
 msgid "Not set"
 msgstr "未設定"
@@ -4928,7 +4942,7 @@ msgstr "信頼されていません"
 
 #: src/renderer/src/components/LoginEditor.tsx:2852
 #: src/renderer/src/components/LoginEditor.tsx:2860
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:84
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:85
 #: src/renderer/src/components/VaultShell.tsx:171
 msgid "Notes"
 msgstr "メモ"
@@ -4950,7 +4964,6 @@ msgstr "発生日時"
 #~ msgstr "macOS では、システム設定 → プライバシーとセキュリティ → アクセシビリティで BearWarden を許可してください。自動入力ヘルパーが一覧に表示される場合は、そちらも許可してください。拒否した後は、macOS が再びプロンプトを表示しないことがあります。"
 
 #: src/renderer/src/components/AboutPage.tsx:108
-#: src/renderer/src/lib/app-update-ui.ts:28
 msgid "On macOS, update by running brew upgrade --cask gnehs/tap/bearwarden in Terminal. You can also download the latest version from GitHub Releases."
 msgstr "macOS では、ターミナルで brew upgrade --cask gnehs/tap/bearwarden を実行して更新できます。GitHub Releases から最新バージョンをダウンロードすることもできます。"
 
@@ -5006,7 +5019,7 @@ msgstr "サインインダイアログからもう一度 Duo を開き、5 分�
 msgid "Open Duo approves this sign-in in your browser. When Duo sends you to a page saying you may close the window, copy the full address of that page and paste it here."
 msgstr "「Duo を開く」でこのサインインをブラウザーで承認します。ウィンドウを閉じてもよいと表示されたページに移動したら、そのページの完全なアドレスをコピーしてここに貼り付けてください。"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:135
+#: src/renderer/src/components/VaultShellChrome.tsx:136
 msgid "Open sidebar"
 msgstr "サイドバーを開く"
 
@@ -5014,7 +5027,7 @@ msgstr "サイドバーを開く"
 msgid "Open two-factor authentication setup instructions for {findingName}"
 msgstr "{findingName} の二要素認証セットアップ手順を開く"
 
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:202
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:203
 msgid "Open website"
 msgstr "ウェブサイトを開く"
 
@@ -5036,8 +5049,8 @@ msgstr "任意。最大 50 UTF-8 バイト。"
 
 #. Section heading in the login item editor for organizing the item into a folder and configuring item-level options.
 #: src/renderer/src/components/LoginEditor.tsx:2578
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:106
 #: src/renderer/src/components/VaultItemMetadataCards.tsx:107
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:108
 #: src/renderer/src/components/VaultShell.tsx:714
 msgid "Organization"
 msgstr "組織"
@@ -5135,7 +5148,7 @@ msgid "Partially complete; you can resume later"
 msgstr "一部完了しています。後で再開できます"
 
 #: src/renderer/src/components/PasskeyApprovalDialog.tsx:271
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:36
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:37
 msgid "Passkey"
 msgstr "パスキー"
 
@@ -5203,13 +5216,13 @@ msgid "Password"
 msgstr "パスワード"
 
 #: src/renderer/src/components/Dialogs.tsx:631
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:138
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:140
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:139
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:141
 msgid "Password history"
 msgstr "パスワード履歴"
 
 #. Metadata label showing when the password in this login item was last changed.
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:229
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:230
 msgid "Password last updated"
 msgstr "パスワードの最終更新"
 
@@ -5435,7 +5448,7 @@ msgstr "プライバシーとクリップボード"
 #: src/renderer/src/components/LoginEditor.tsx:2487
 #: src/renderer/src/components/LoginEditor.tsx:2506
 #: src/renderer/src/components/VaultItemDetailViews.tsx:256
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:234
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:232
 msgid "Private key"
 msgstr "秘密鍵"
 
@@ -5562,7 +5575,7 @@ msgid "Recently modified"
 msgstr "最近変更した項目"
 
 #. Field label for the last time this vault item was used; this is a usage timestamp, not a recent calendar event.
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:200
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:201
 msgctxt "item-last-used"
 msgid "Recently used"
 msgstr "最終使用日時"
@@ -5801,7 +5814,7 @@ msgid "Resending is now allowed. Select “Sync now” to retry."
 msgstr "再送信できるようになりました。もう一度試すには「今すぐ同期」を選択してください。"
 
 #: src/renderer/src/components/AboutPage.tsx:182
-#: src/renderer/src/lib/app-update-ui.ts:57
+#: src/renderer/src/lib/app-update-ui.ts:39
 msgid "Restart and install"
 msgstr "再起動してインストール"
 
@@ -5887,6 +5900,11 @@ msgstr "金融機関コード"
 #: src/renderer/src/components/EquivalentDomainsDialog.tsx:385
 msgid "Rule {0}"
 msgstr "ルール {0}"
+
+#. Update instructions dialog on macOS. The Homebrew upgrade command is shown in a copyable field below this text.
+#: src/renderer/src/components/AppUpdateButton.tsx:77
+msgid "Run the following command in Terminal to update. You can also download the latest version from GitHub Releases."
+msgstr "「ターミナル」で次のコマンドを実行してアップデートしてください。GitHub Releases から最新版をダウンロードすることもできます。"
 
 #: src/renderer/src/components/AccountDevicesDialog.tsx:226
 msgid "Safari extension"
@@ -6002,22 +6020,22 @@ msgstr "グローバルルールを検索"
 msgid "Search logins"
 msgstr "ログインを検索"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:252
+#: src/renderer/src/components/VaultShellChrome.tsx:254
 msgid "Search names, summaries, websites, and content. Start with > for advanced field-specific search."
 msgstr "名前、概要、ウェブサイト、コンテンツを検索します。高度なフィールド指定検索を行うには、> から入力してください。"
 
 #. placeholder {0}: state.items.length
-#: src/renderer/src/components/VaultShellChrome.tsx:296
+#: src/renderer/src/components/VaultShellChrome.tsx:298
 msgid "Search results · {0} items"
 msgstr "検索結果・{0}件の項目"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:179
-#: src/renderer/src/components/VaultShellChrome.tsx:251
+#: src/renderer/src/components/VaultShellChrome.tsx:180
+#: src/renderer/src/components/VaultShellChrome.tsx:253
 msgid "Search vault"
 msgstr "保管庫を検索"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:173
-#: src/renderer/src/components/VaultShellChrome.tsx:257
+#: src/renderer/src/components/VaultShellChrome.tsx:174
+#: src/renderer/src/components/VaultShellChrome.tsx:259
 msgid "Search vault items"
 msgstr "保管庫の項目を検索"
 
@@ -6026,11 +6044,11 @@ msgstr "保管庫の項目を検索"
 #~ msgid "Search vault items, currently {0}"
 #~ msgstr ""
 
-#: src/renderer/src/components/VaultShellChrome.tsx:173
+#: src/renderer/src/components/VaultShellChrome.tsx:174
 msgid "Search vault items, currently {query}"
 msgstr "保管庫の項目を検索（現在: {query}）"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:263
+#: src/renderer/src/components/VaultShellChrome.tsx:265
 msgid "Search vault; for example, >name:github"
 msgstr "保管庫を検索します。例: >name:github"
 
@@ -6039,7 +6057,7 @@ msgid "Searching account breaches"
 msgstr "アカウントの漏えいを検索しています"
 
 #: src/renderer/src/components/LoginEditor.tsx:701
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:85
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:86
 #: src/renderer/src/hooks/use-item-type-meta.ts:26
 msgid "Secure note"
 msgstr "セキュアノート"
@@ -6184,7 +6202,7 @@ msgstr "サインインリクエストを送信しています…"
 msgid "Sends"
 msgstr "Sends"
 
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:234
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:232
 msgid "Sensitive data"
 msgstr "機密データ"
 
@@ -6317,13 +6335,13 @@ msgid "Shorten the domain content and use commas or line breaks to separate each
 msgstr "ドメインの内容を短くし、各行はコンマまたは改行で区切ってください。"
 
 #. placeholder {0}: field.label
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:173
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:174
 msgid "Show {0}"
 msgstr "{0}を表示"
 
 #: src/renderer/src/components/LoginEditor.tsx:1581
 #: src/renderer/src/components/RevealableSecretInput.tsx:31
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:342
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:343
 msgid "Show {label}"
 msgstr "{label}を表示"
 
@@ -6353,7 +6371,7 @@ msgstr "Finder で表示"
 msgid "Show master password"
 msgstr "マスターパスワードを表示"
 
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:185
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:186
 msgid "Show password in large type"
 msgstr "パスワードを大きな文字で表示"
 
@@ -6834,7 +6852,7 @@ msgstr "グローバル自動入力ショートカットはすでに別のアプ
 msgid "The HIBP network request or response validation failed, so this result is unknown. BearWarden will not mark any login item as safe because of this failure."
 msgstr "HIBP のネットワークリクエストまたは応答の検証に失敗したため、この結果は不明です。この失敗により、BearWarden がログインアイテムを安全とマークすることはありません。"
 
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:326
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:323
 msgid "The hidden field is visible and will be hidden automatically in 30 seconds."
 msgstr "非表示フィールドが表示されています。30 秒後に自動的に非表示になります。"
 
@@ -6917,7 +6935,7 @@ msgstr "マスターパスワードが一致しません。"
 msgid "The new master passwords do not match."
 msgstr "新しいマスターパスワードが一致しません。"
 
-#: src/renderer/src/lib/app-update-ui.ts:55
+#: src/renderer/src/lib/app-update-ui.ts:37
 msgid "The new version will be installed after restarting."
 msgstr "再起動後に新しいバージョンがインストールされます。"
 
@@ -7394,7 +7412,7 @@ msgstr "これには現在のデバイスも含まれます。すべてのデバ
 msgid "This installation format must be downloaded manually from GitHub Releases."
 msgstr "このインストール形式は GitHub Releases から手動でダウンロードする必要があります。"
 
-#: src/renderer/src/lib/app-update-ui.ts:31
+#: src/renderer/src/components/AppUpdateButton.tsx:82
 msgid "This installation format must currently be downloaded manually from GitHub Releases."
 msgstr "現在、このインストール形式は GitHub Releases から手動でダウンロードする必要があります。"
 
@@ -7850,7 +7868,7 @@ msgstr "PIN ロック解除を無効にできません。"
 msgid "Unable to display this history entry. The item may have changed elsewhere."
 msgstr "この履歴エントリを表示できません。アイテムが別の場所で変更された可能性があります。"
 
-#: src/renderer/src/lib/app-update-ui.ts:64
+#: src/renderer/src/lib/app-update-ui.ts:46
 msgid "Unable to download update"
 msgstr "更新をダウンロードできません"
 
@@ -7894,7 +7912,7 @@ msgstr "二要素認証のセットアップ手順を開けません"
 #~ msgid "Unable to open the vault with biometric authentication. Enter your master password."
 #~ msgstr "生体認証で保管庫を開けません。マスターパスワードを入力してください。"
 
-#: src/renderer/src/lib/app-update-ui.ts:10
+#: src/renderer/src/lib/app-update-ui.ts:12
 msgid "Unable to perform the update action. Please try again later."
 msgstr "更新操作を実行できません。しばらくしてからもう一度お試しください。"
 
@@ -8026,8 +8044,8 @@ msgid "Unarchived {affectedCount} items."
 msgstr "{affectedCount} 件のアイテムをアーカイブ解除しました。"
 
 #: src/renderer/src/components/SettingsPage.tsx:1190
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:109
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:116
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:110
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:117
 msgid "Unavailable"
 msgstr "利用できません"
 
@@ -8152,7 +8170,7 @@ msgid "Unlocked and synced. {summary}."
 msgstr "ロックを解除して同期しました。{summary}。"
 
 #: src/renderer/src/components/LoginEditor.tsx:2994
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:312
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:313
 msgid "Unnamed field"
 msgstr "名前のないフィールド"
 
@@ -8161,7 +8179,7 @@ msgid "Unnamed security key"
 msgstr "名前のないセキュリティキー"
 
 #: src/renderer/src/components/LoginEditor.tsx:2043
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:47
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:48
 msgid "Unnamed user"
 msgstr "名前のないユーザー"
 
@@ -8190,6 +8208,7 @@ msgid "Up to date"
 msgstr "最新です"
 
 #: src/renderer/src/components/AboutPage.tsx:87
+#: src/renderer/src/components/AppUpdateButton.tsx:62
 msgid "Update available"
 msgstr "更新があります"
 
@@ -8460,7 +8479,7 @@ msgstr "項目を表示"
 msgid "View items, hide passwords"
 msgstr "項目を表示、パスワードを非表示"
 
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:147
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:148
 msgid "View password history"
 msgstr "パスワード履歴を表示"
 
@@ -8546,7 +8565,7 @@ msgstr "ウェブサイトを全 {1} 件中 {0} 番目に移動しました。"
 #~ msgid "Website not set"
 #~ msgstr "Web サイトが設定されていません"
 
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:363
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:358
 msgid "Website opened."
 msgstr "Web サイトを開きました。"
 
@@ -8580,7 +8599,7 @@ msgstr "有効にすると、BearWarden は Windows リモート デスクトッ
 msgid "When the app restarts"
 msgstr "アプリの再起動時"
 
-#: src/renderer/src/lib/app-update-ui.ts:25
+#: src/renderer/src/components/AppUpdateButton.tsx:75
 msgid "When the download is complete, you can choose when to restart and install."
 msgstr "ダウンロードの完了後、再起動してインストールするタイミングを選択できます。"
 
@@ -8631,7 +8650,7 @@ msgstr "一度に移動できる項目は最大 {MAX_LOGIN_BATCH_IDS} 件です�
 msgid "You can process up to {MAX_LOGIN_BATCH_IDS} items at a time."
 msgstr "一度に処理できる項目は最大 {MAX_LOGIN_BATCH_IDS} 件です。"
 
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:63
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:64
 msgid "You can safely delete passkeys while editing the item. Private key material is never sent to the renderer."
 msgstr "項目の編集中にパスキーを安全に削除できます。秘密鍵データがレンダラープロセスに送信されることはありません。"
 

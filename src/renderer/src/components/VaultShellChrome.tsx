@@ -10,6 +10,7 @@ import { normalizedVaultSearchQuery } from '../lib/vault-search-ui'
 import { normalizeBitwardenCardBrand } from '../lib/payment-card'
 import { cn } from '../lib/utils'
 import ApplicationTitlebarMenu from './ApplicationTitlebarMenu'
+import AppUpdateButton from './AppUpdateButton'
 import BrandMark from './BrandMark'
 import PaymentCardBrandMark from './PaymentCardBrandMark'
 import { TooltipIconButton } from './VaultShell-primitives'
@@ -199,6 +200,7 @@ export function VaultShellTitlebar({
         </InputGroupAddon>
       </InputGroup>
       <div className="flex-1 self-stretch max-[880px]:hidden" aria-hidden="true" />
+      <AppUpdateButton />
       {itemCreation.visible && (
         <TooltipIconButton
           variant="outline"

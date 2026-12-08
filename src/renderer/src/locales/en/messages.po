@@ -13,7 +13,7 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:52
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:53
 msgid " · Discoverable"
 msgstr " · Discoverable"
 
@@ -208,7 +208,7 @@ msgid "{0} bytes"
 msgstr "{0} bytes"
 
 #. placeholder {0}: field.label
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:147
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:148
 msgid "{0} copied"
 msgstr "{0} copied"
 
@@ -283,7 +283,7 @@ msgid "{0} read-only records"
 msgstr "{0} read-only records"
 
 #. placeholder {0}: selectedLogin.passwordHistoryCount
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:192
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:193
 msgid "{0} records"
 msgstr "{0} records"
 
@@ -403,7 +403,7 @@ msgstr "{itemCount, plural, one {Choose a new location for # item. This is a key
 msgid "{itemTypeLabel} · Drag to move"
 msgstr "{itemTypeLabel} · Drag to move"
 
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:315
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:316
 msgid "{label} copied"
 msgstr "{label} copied"
 
@@ -443,12 +443,12 @@ msgstr "{pwnCount, plural, one {# account} other {# accounts}}"
 msgid "{reuseCount, plural, one {Reused # time} other {Reused # times}}"
 msgstr "{reuseCount, plural, one {Reused # time} other {Reused # times}}"
 
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:235
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:233
 msgid "{revealedLabel} is visible and will be hidden automatically in 30 seconds."
 msgstr "{revealedLabel} is visible and will be hidden automatically in 30 seconds."
 
 #. placeholder {0}: state.items.length
-#: src/renderer/src/components/VaultShellChrome.tsx:297
+#: src/renderer/src/components/VaultShellChrome.tsx:299
 msgid "{scopeTitle} · {0} items"
 msgstr "{scopeTitle} · {0} items"
 
@@ -805,7 +805,7 @@ msgstr "Add group"
 
 #: src/renderer/src/components/LoginEditor.tsx:1700
 #: src/renderer/src/components/VaultItemListPane.tsx:220
-#: src/renderer/src/components/VaultShellChrome.tsx:208
+#: src/renderer/src/components/VaultShellChrome.tsx:210
 msgid "Add item"
 msgstr "Add item"
 
@@ -1379,15 +1379,15 @@ msgstr "BearWarden uses the fixed <0>\\\\.\\pipe\\openssh-ssh-agent</0> named pi
 msgid "BearWarden uses the selected SSH key only after you approve; the private key and content to sign never leave the main process."
 msgstr "BearWarden uses the selected SSH key only after you approve; the private key and content to sign never leave the main process."
 
-#: src/renderer/src/lib/app-update-ui.ts:52
+#: src/renderer/src/lib/app-update-ui.ts:34
 msgid "BearWarden{version} is ready"
 msgstr "BearWarden{version} is ready"
 
-#: src/renderer/src/lib/app-update-ui.ts:21
+#: src/renderer/src/components/AppUpdateButton.tsx:72
 msgid "BearWarden{version} update available"
 msgstr "BearWarden{version} update available"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:158
+#: src/renderer/src/components/VaultShellChrome.tsx:159
 msgid "Beta"
 msgstr "Beta"
 
@@ -1687,7 +1687,7 @@ msgstr "Check your input and try again."
 #~ msgid "Check your input."
 #~ msgstr "Check your input."
 
-#: src/renderer/src/lib/app-update-ui.ts:66
+#: src/renderer/src/lib/app-update-ui.ts:48
 msgid "Check your network connection and try again later."
 msgstr "Check your network connection and try again later."
 
@@ -1840,8 +1840,8 @@ msgid "Clear only content written by BearWarden that you have not overwritten."
 msgstr "Clear only content written by BearWarden that you have not overwritten."
 
 #: src/renderer/src/components/VaultItemListPane.tsx:211
-#: src/renderer/src/components/VaultShellChrome.tsx:190
-#: src/renderer/src/components/VaultShellChrome.tsx:273
+#: src/renderer/src/components/VaultShellChrome.tsx:191
+#: src/renderer/src/components/VaultShellChrome.tsx:275
 msgid "Clear search"
 msgstr "Clear search"
 
@@ -1878,7 +1878,7 @@ msgid "Close notification"
 msgstr "Close notification"
 
 #: src/renderer/src/components/VaultShell.tsx:1039
-#: src/renderer/src/components/VaultShellChrome.tsx:135
+#: src/renderer/src/components/VaultShellChrome.tsx:136
 msgid "Close sidebar"
 msgstr "Close sidebar"
 
@@ -1919,7 +1919,7 @@ msgstr "Collection:"
 #: src/renderer/src/components/LoginEditor.tsx:2613
 #: src/renderer/src/components/LoginEditor.tsx:2656
 #: src/renderer/src/components/OrganizationsPage.tsx:284
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:112
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:113
 msgid "Collections"
 msgstr "Collections"
 
@@ -2101,6 +2101,7 @@ msgstr "Control plus backslash"
 msgid "Control plus Shift plus backslash"
 msgstr "Control plus Shift plus backslash"
 
+#: src/renderer/src/components/AppUpdateButton.tsx:102
 #: src/renderer/src/components/CredentialGeneratorDialog.tsx:514
 #: src/renderer/src/components/Dialogs.tsx:710
 #: src/renderer/src/components/SettingsPage.tsx:1704
@@ -2109,17 +2110,18 @@ msgid "Copied"
 msgstr "Copied"
 
 #: src/renderer/src/components/ApplicationTitlebarMenu.tsx:92
+#: src/renderer/src/components/AppUpdateButton.tsx:102
 #: src/renderer/src/components/CredentialGeneratorDialog.tsx:516
 #: src/renderer/src/components/SettingsPage.tsx:1704
 msgid "Copy"
 msgstr "Copy"
 
 #. placeholder {0}: field.label
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:147
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:148
 msgid "Copy {0}"
 msgstr "Copy {0}"
 
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:315
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:316
 msgid "Copy {label}"
 msgstr "Copy {label}"
 
@@ -2138,6 +2140,10 @@ msgstr "Copy details"
 #: src/renderer/src/components/CredentialGeneratorDialog.tsx:503
 msgid "Copy generated result"
 msgstr "Copy generated result"
+
+#: src/renderer/src/components/AppUpdateButton.tsx:97
+msgid "Copy Homebrew update command"
+msgstr "Copy Homebrew update command"
 
 #: src/renderer/src/components/VaultItemAccessCards.tsx:206
 msgid "Copy one-time verification code"
@@ -2378,7 +2384,7 @@ msgid "Created"
 msgstr "Created"
 
 #. Metadata label showing when this vault item was first created.
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:219
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:220
 msgctxt "item-created"
 msgid "Created"
 msgstr "Created"
@@ -2549,8 +2555,8 @@ msgstr "Date unavailable"
 msgid "Deauthorize all sessions"
 msgstr "Deauthorize all sessions"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:65
-#: src/renderer/src/components/VaultShellChrome.tsx:88
+#: src/renderer/src/components/VaultShellChrome.tsx:66
+#: src/renderer/src/components/VaultShellChrome.tsx:89
 msgid "Decrypting your items…"
 msgstr "Decrypting your items…"
 
@@ -2785,7 +2791,7 @@ msgid "Download the service list only when requested"
 msgstr "Download the service list only when requested"
 
 #: src/renderer/src/components/AboutPage.tsx:173
-#: src/renderer/src/lib/app-update-ui.ts:34
+#: src/renderer/src/components/AppUpdateButton.tsx:109
 msgid "Download update"
 msgstr "Download update"
 
@@ -2802,7 +2808,7 @@ msgstr "Downloading"
 msgid "Downloading attachment"
 msgstr "Downloading attachment"
 
-#: src/renderer/src/lib/app-update-ui.ts:45
+#: src/renderer/src/lib/app-update-ui.ts:27
 msgid "Downloading BearWarden{version}"
 msgstr "Downloading BearWarden{version}"
 
@@ -3603,7 +3609,7 @@ msgstr "Given name"
 msgid "Go back"
 msgstr "Go back"
 
-#: src/renderer/src/lib/app-update-ui.ts:34
+#: src/renderer/src/components/AppUpdateButton.tsx:109
 msgid "Go to download"
 msgstr "Go to download"
 
@@ -3658,13 +3664,13 @@ msgid "Hidden text"
 msgstr "Hidden text"
 
 #. placeholder {0}: field.label
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:173
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:174
 msgid "Hide {0}"
 msgstr "Hide {0}"
 
 #: src/renderer/src/components/LoginEditor.tsx:1581
 #: src/renderer/src/components/RevealableSecretInput.tsx:31
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:342
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:343
 msgid "Hide {label}"
 msgstr "Hide {label}"
 
@@ -3708,6 +3714,14 @@ msgstr "History"
 #: src/renderer/src/components/CredentialGeneratorDialog.tsx:846
 msgid "History is shown in plaintext"
 msgstr "History is shown in plaintext"
+
+#: src/renderer/src/components/AppUpdateButton.tsx:91
+msgid "Homebrew update command"
+msgstr "Homebrew update command"
+
+#: src/renderer/src/components/AppUpdateButton.tsx:97
+msgid "Homebrew update command copied"
+msgstr "Homebrew update command copied"
 
 #: src/renderer/src/components/LoginEditor.tsx:745
 msgid "Host"
@@ -4005,7 +4019,7 @@ msgid "Last activity"
 msgstr "Last activity"
 
 #. Metadata label showing when this vault item was last modified.
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:211
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:212
 msgid "Last edited"
 msgstr "Last edited"
 
@@ -4740,7 +4754,7 @@ msgstr "No card faces found"
 msgid "No Collections are available for this organization."
 msgstr "No Collections are available for this organization."
 
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:89
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:90
 msgid "No content yet"
 msgstr "No content yet"
 
@@ -4781,7 +4795,7 @@ msgstr "No matching logins found"
 msgid "No matching rules found."
 msgstr "No matching rules found."
 
-#: src/renderer/src/components/VaultShellChrome.tsx:290
+#: src/renderer/src/components/VaultShellChrome.tsx:292
 msgid "No matching vault items"
 msgstr "No matching vault items"
 
@@ -4827,7 +4841,7 @@ msgstr "No Sends yet"
 msgid "No shared items"
 msgstr "No shared items"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:330
+#: src/renderer/src/components/VaultShellChrome.tsx:332
 msgid "No summary"
 msgstr "No summary"
 
@@ -4912,11 +4926,11 @@ msgstr "Not provided"
 #: src/renderer/src/components/DocumentItemEditorFields.tsx:299
 #: src/renderer/src/components/LoginEditor.tsx:693
 #: src/renderer/src/components/send-ui.ts:51
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:102
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:112
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:114
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:117
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:326
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:103
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:113
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:115
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:118
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:327
 #: src/renderer/src/components/VaultItemDetailViews.tsx:395
 msgid "Not set"
 msgstr "Not set"
@@ -4928,7 +4942,7 @@ msgstr "Not trusted"
 
 #: src/renderer/src/components/LoginEditor.tsx:2852
 #: src/renderer/src/components/LoginEditor.tsx:2860
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:84
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:85
 #: src/renderer/src/components/VaultShell.tsx:171
 msgid "Notes"
 msgstr "Notes"
@@ -4950,7 +4964,6 @@ msgstr "Occurred at"
 #~ msgstr "On macOS, allow BearWarden under System Settings → Privacy & Security → Accessibility. If the autofill helper appears in the list, allow it as well. After a denial, macOS may not show the prompt again."
 
 #: src/renderer/src/components/AboutPage.tsx:108
-#: src/renderer/src/lib/app-update-ui.ts:28
 msgid "On macOS, update by running brew upgrade --cask gnehs/tap/bearwarden in Terminal. You can also download the latest version from GitHub Releases."
 msgstr "On macOS, update by running brew upgrade --cask gnehs/tap/bearwarden in Terminal. You can also download the latest version from GitHub Releases."
 
@@ -5006,7 +5019,7 @@ msgstr "Open Duo again from the sign-in dialog and paste the address of the page
 msgid "Open Duo approves this sign-in in your browser. When Duo sends you to a page saying you may close the window, copy the full address of that page and paste it here."
 msgstr "Open Duo approves this sign-in in your browser. When Duo sends you to a page saying you may close the window, copy the full address of that page and paste it here."
 
-#: src/renderer/src/components/VaultShellChrome.tsx:135
+#: src/renderer/src/components/VaultShellChrome.tsx:136
 msgid "Open sidebar"
 msgstr "Open sidebar"
 
@@ -5014,7 +5027,7 @@ msgstr "Open sidebar"
 msgid "Open two-factor authentication setup instructions for {findingName}"
 msgstr "Open two-factor authentication setup instructions for {findingName}"
 
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:202
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:203
 msgid "Open website"
 msgstr "Open website"
 
@@ -5036,8 +5049,8 @@ msgstr "Optional; maximum 50 UTF-8 bytes."
 
 #. Section heading in the login item editor for organizing the item into a folder and configuring item-level options.
 #: src/renderer/src/components/LoginEditor.tsx:2578
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:106
 #: src/renderer/src/components/VaultItemMetadataCards.tsx:107
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:108
 #: src/renderer/src/components/VaultShell.tsx:714
 msgid "Organization"
 msgstr "Organization"
@@ -5135,7 +5148,7 @@ msgid "Partially complete; you can resume later"
 msgstr "Partially complete; you can resume later"
 
 #: src/renderer/src/components/PasskeyApprovalDialog.tsx:271
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:36
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:37
 msgid "Passkey"
 msgstr "Passkey"
 
@@ -5203,13 +5216,13 @@ msgid "Password"
 msgstr "Password"
 
 #: src/renderer/src/components/Dialogs.tsx:631
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:138
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:140
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:139
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:141
 msgid "Password history"
 msgstr "Password history"
 
 #. Metadata label showing when the password in this login item was last changed.
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:229
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:230
 msgid "Password last updated"
 msgstr "Password last updated"
 
@@ -5435,7 +5448,7 @@ msgstr "Privacy & clipboard"
 #: src/renderer/src/components/LoginEditor.tsx:2487
 #: src/renderer/src/components/LoginEditor.tsx:2506
 #: src/renderer/src/components/VaultItemDetailViews.tsx:256
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:234
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:232
 msgid "Private key"
 msgstr "Private key"
 
@@ -5562,7 +5575,7 @@ msgid "Recently modified"
 msgstr "Recently modified"
 
 #. Field label for the last time this vault item was used; this is a usage timestamp, not a recent calendar event.
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:200
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:201
 msgctxt "item-last-used"
 msgid "Recently used"
 msgstr "Recently used"
@@ -5801,7 +5814,7 @@ msgid "Resending is now allowed. Select “Sync now” to retry."
 msgstr "Resending is now allowed. Select “Sync now” to retry."
 
 #: src/renderer/src/components/AboutPage.tsx:182
-#: src/renderer/src/lib/app-update-ui.ts:57
+#: src/renderer/src/lib/app-update-ui.ts:39
 msgid "Restart and install"
 msgstr "Restart and install"
 
@@ -5887,6 +5900,11 @@ msgstr "Routing number"
 #: src/renderer/src/components/EquivalentDomainsDialog.tsx:385
 msgid "Rule {0}"
 msgstr "Rule {0}"
+
+#. Update instructions dialog on macOS. The Homebrew upgrade command is shown in a copyable field below this text.
+#: src/renderer/src/components/AppUpdateButton.tsx:77
+msgid "Run the following command in Terminal to update. You can also download the latest version from GitHub Releases."
+msgstr "Run the following command in Terminal to update. You can also download the latest version from GitHub Releases."
 
 #: src/renderer/src/components/AccountDevicesDialog.tsx:226
 msgid "Safari extension"
@@ -6002,22 +6020,22 @@ msgstr "Search global rules"
 msgid "Search logins"
 msgstr "Search logins"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:252
+#: src/renderer/src/components/VaultShellChrome.tsx:254
 msgid "Search names, summaries, websites, and content. Start with > for advanced field-specific search."
 msgstr "Search names, summaries, websites, and content. Start with > for advanced field-specific search."
 
 #. placeholder {0}: state.items.length
-#: src/renderer/src/components/VaultShellChrome.tsx:296
+#: src/renderer/src/components/VaultShellChrome.tsx:298
 msgid "Search results · {0} items"
 msgstr "Search results · {0} items"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:179
-#: src/renderer/src/components/VaultShellChrome.tsx:251
+#: src/renderer/src/components/VaultShellChrome.tsx:180
+#: src/renderer/src/components/VaultShellChrome.tsx:253
 msgid "Search vault"
 msgstr "Search vault"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:173
-#: src/renderer/src/components/VaultShellChrome.tsx:257
+#: src/renderer/src/components/VaultShellChrome.tsx:174
+#: src/renderer/src/components/VaultShellChrome.tsx:259
 msgid "Search vault items"
 msgstr "Search vault items"
 
@@ -6026,11 +6044,11 @@ msgstr "Search vault items"
 #~ msgid "Search vault items, currently {0}"
 #~ msgstr "Search vault items, currently {0}"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:173
+#: src/renderer/src/components/VaultShellChrome.tsx:174
 msgid "Search vault items, currently {query}"
 msgstr "Search vault items, currently {query}"
 
-#: src/renderer/src/components/VaultShellChrome.tsx:263
+#: src/renderer/src/components/VaultShellChrome.tsx:265
 msgid "Search vault; for example, >name:github"
 msgstr "Search vault; for example, >name:github"
 
@@ -6039,7 +6057,7 @@ msgid "Searching account breaches"
 msgstr "Searching account breaches"
 
 #: src/renderer/src/components/LoginEditor.tsx:701
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:85
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:86
 #: src/renderer/src/hooks/use-item-type-meta.ts:26
 msgid "Secure note"
 msgstr "Secure note"
@@ -6184,7 +6202,7 @@ msgstr "Sending the sign-in request…"
 msgid "Sends"
 msgstr "Sends"
 
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:234
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:232
 msgid "Sensitive data"
 msgstr "Sensitive data"
 
@@ -6317,13 +6335,13 @@ msgid "Shorten the domain content and use commas or line breaks to separate each
 msgstr "Shorten the domain content and use commas or line breaks to separate each row."
 
 #. placeholder {0}: field.label
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:173
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:174
 msgid "Show {0}"
 msgstr "Show {0}"
 
 #: src/renderer/src/components/LoginEditor.tsx:1581
 #: src/renderer/src/components/RevealableSecretInput.tsx:31
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:342
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:343
 msgid "Show {label}"
 msgstr "Show {label}"
 
@@ -6353,7 +6371,7 @@ msgstr "Show in Finder"
 msgid "Show master password"
 msgstr "Show master password"
 
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:185
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:186
 msgid "Show password in large type"
 msgstr "Show password in large type"
 
@@ -6834,7 +6852,7 @@ msgstr "The global autofill shortcut is already used by another app. Disable the
 msgid "The HIBP network request or response validation failed, so this result is unknown. BearWarden will not mark any login item as safe because of this failure."
 msgstr "The HIBP network request or response validation failed, so this result is unknown. BearWarden will not mark any login item as safe because of this failure."
 
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:326
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:323
 msgid "The hidden field is visible and will be hidden automatically in 30 seconds."
 msgstr "The hidden field is visible and will be hidden automatically in 30 seconds."
 
@@ -6917,7 +6935,7 @@ msgstr "The master passwords do not match."
 msgid "The new master passwords do not match."
 msgstr "The new master passwords do not match."
 
-#: src/renderer/src/lib/app-update-ui.ts:55
+#: src/renderer/src/lib/app-update-ui.ts:37
 msgid "The new version will be installed after restarting."
 msgstr "The new version will be installed after restarting."
 
@@ -7394,7 +7412,7 @@ msgstr "This includes the current device. Every device must sign in again and co
 msgid "This installation format must be downloaded manually from GitHub Releases."
 msgstr "This installation format must be downloaded manually from GitHub Releases."
 
-#: src/renderer/src/lib/app-update-ui.ts:31
+#: src/renderer/src/components/AppUpdateButton.tsx:82
 msgid "This installation format must currently be downloaded manually from GitHub Releases."
 msgstr "This installation format must currently be downloaded manually from GitHub Releases."
 
@@ -7850,7 +7868,7 @@ msgstr "Unable to disable PIN unlock."
 msgid "Unable to display this history entry. The item may have changed elsewhere."
 msgstr "Unable to display this history entry. The item may have changed elsewhere."
 
-#: src/renderer/src/lib/app-update-ui.ts:64
+#: src/renderer/src/lib/app-update-ui.ts:46
 msgid "Unable to download update"
 msgstr "Unable to download update"
 
@@ -7894,7 +7912,7 @@ msgstr "Unable to open the two-factor authentication setup instructions"
 #~ msgid "Unable to open the vault with biometric authentication. Enter your master password."
 #~ msgstr "Unable to open the vault with biometric authentication. Enter your master password."
 
-#: src/renderer/src/lib/app-update-ui.ts:10
+#: src/renderer/src/lib/app-update-ui.ts:12
 msgid "Unable to perform the update action. Please try again later."
 msgstr "Unable to perform the update action. Please try again later."
 
@@ -8026,8 +8044,8 @@ msgid "Unarchived {affectedCount} items."
 msgstr "Unarchived {affectedCount} items."
 
 #: src/renderer/src/components/SettingsPage.tsx:1190
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:109
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:116
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:110
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:117
 msgid "Unavailable"
 msgstr "Unavailable"
 
@@ -8152,7 +8170,7 @@ msgid "Unlocked and synced. {summary}."
 msgstr "Unlocked and synced. {summary}."
 
 #: src/renderer/src/components/LoginEditor.tsx:2994
-#: src/renderer/src/components/VaultDetailFieldRows.tsx:312
+#: src/renderer/src/components/VaultDetailFieldRows.tsx:313
 msgid "Unnamed field"
 msgstr "Unnamed field"
 
@@ -8161,7 +8179,7 @@ msgid "Unnamed security key"
 msgstr "Unnamed security key"
 
 #: src/renderer/src/components/LoginEditor.tsx:2043
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:47
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:48
 msgid "Unnamed user"
 msgstr "Unnamed user"
 
@@ -8190,6 +8208,7 @@ msgid "Up to date"
 msgstr "Up to date"
 
 #: src/renderer/src/components/AboutPage.tsx:87
+#: src/renderer/src/components/AppUpdateButton.tsx:62
 msgid "Update available"
 msgstr "Update available"
 
@@ -8460,7 +8479,7 @@ msgstr "View items"
 msgid "View items, hide passwords"
 msgstr "View items, hide passwords"
 
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:147
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:148
 msgid "View password history"
 msgstr "View password history"
 
@@ -8546,7 +8565,7 @@ msgstr "Website moved to position {0} of {1}."
 #~ msgid "Website not set"
 #~ msgstr "Website not set"
 
-#: src/renderer/src/hooks/use-selected-item-secrets.ts:363
+#: src/renderer/src/hooks/use-selected-item-secrets.ts:358
 msgid "Website opened."
 msgstr "Website opened."
 
@@ -8580,7 +8599,7 @@ msgstr "When enabled, BearWarden may be hidden in Windows Remote Desktop, screen
 msgid "When the app restarts"
 msgstr "When the app restarts"
 
-#: src/renderer/src/lib/app-update-ui.ts:25
+#: src/renderer/src/components/AppUpdateButton.tsx:75
 msgid "When the download is complete, you can choose when to restart and install."
 msgstr "When the download is complete, you can choose when to restart and install."
 
@@ -8631,7 +8650,7 @@ msgstr "You can move up to {MAX_LOGIN_BATCH_IDS} items at a time."
 msgid "You can process up to {MAX_LOGIN_BATCH_IDS} items at a time."
 msgstr "You can process up to {MAX_LOGIN_BATCH_IDS} items at a time."
 
-#: src/renderer/src/components/VaultItemMetadataCards.tsx:63
+#: src/renderer/src/components/VaultItemMetadataCards.tsx:64
 msgid "You can safely delete passkeys while editing the item. Private key material is never sent to the renderer."
 msgstr "You can safely delete passkeys while editing the item. Private key material is never sent to the renderer."
 
